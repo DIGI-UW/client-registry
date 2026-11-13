@@ -1,0 +1,141 @@
+jest.mock('request');
+jest.mock('axios');
+const URI = require('urijs');
+const request = require('request');
+const axios = require('axios');
+const config = require('../lib/config');
+const { buildQuery, performMatch } = require('../lib/esMatching');
+
+const FHIR_BASE_URL = URI(config.get('fhirServer:baseURL')).toString();
+const ES_SEARCH_URL = URI(config.get('elastic:server'))
+  .segment(config.get('elastic:index'))
+  .segment('_search')
+  .addQuery('scroll', '1m')
+  .addQuery('size', 1000)
+  .toString();
+
+const field = (espath, fhirpath) => ({
+  algorithm: 'jaro-winkler-similarity',
+  threshold: 1,
+  fhirpath,
+  espath,
+  null_handling: 'conservative',
+  null_handling_both: 'conservative',
+});
+
+// A single-field rule whose scores top out at 2, followed by a five-field rule whose potential
+// matches can score up to 4, so raw scores from the second rule can exceed auto matches from the first.
+const RULES = [{
+  matchingType: 'deterministic',
+  fields: {
+    biometric: field('biometric', "identifier.where(system='http://example.org/biometric').value"),
+  },
+  autoMatchThreshold: 2,
+}, {
+  matchingType: 'deterministic',
+  fields: {
+    given: field('given', "name.where(use='official').given"),
+    family: field('family', "name.where(use='official').family"),
+    birthDate: field('birthDate', 'birthDate'),
+    gender: field('gender', 'gender'),
+    phone: field('phone', "telecom.where(system='phone').value"),
+  },
+  potentialMatchThreshold: 2,
+  autoMatchThreshold: 5,
+}];
+
+const SOURCE = {
+  resourceType: 'Patient',
+  id: 'source',
+  identifier: [{ system: 'http://example.org/biometric', value: 'bio-1' }],
+  name: [{ use: 'official', given: ['John'], family: 'Doe' }],
+  birthDate: '1990-01-02',
+  gender: 'male',
+  telecom: [{ system: 'phone', value: '222' }],
+};
+
+const patient = (id, goldenId) => ({
+  resourceType: 'Patient',
+  id,
+  link: [{ other: { reference: `Patient/${goldenId}` }, type: 'refer' }],
+});
+const golden = (id, memberId) => ({
+  resourceType: 'Patient',
+  id,
+  link: [{ other: { reference: `Patient/${memberId}` }, type: 'seealso' }],
+});
+
+/** Stubs the Elasticsearch response for one decision rule with the given [id, score] hits. */
+function setRuleHits(rule, hits) {
+  axios.__setFhirResults(ES_SEARCH_URL, buildQuery(SOURCE, rule), {
+    hits: {
+      total: { value: hits.length },
+      hits: hits.map(([id, score]) => ({ _id: id, _score: score })),
+    },
+  });
+}
+
+/** Stubs a FHIR search, matching how fhir.getResource builds its URL. */
+function setFhirSearch(query, entries) {
+  request.__setFhirResults(`${FHIR_BASE_URL}/Patient?${query}`, null, JSON.stringify({
+    resourceType: 'Bundle',
+    entry: entries,
+  }));
+}
+
+const match = (resource) => ({ resource, search: { mode: 'match' } });
+const include = (resource) => ({ resource, search: { mode: 'include' } });
+
+const runMatch = () => new Promise((resolve) => {
+  performMatch({ sourceResource: SOURCE, ignoreList: [SOURCE.id], currentGoldenLink: '' }, resolve);
+});
+const ids = (bundle) => bundle.entry.map((entry) => entry.resource.id);
+
+describe('performMatch across multiple decision rules', () => {
+  beforeEach(() => {
+    config.set('rules', RULES);
+  });
+
+  test('a higher-scoring potential match from a later rule does not displace an earlier auto match', async () => {
+    setRuleHits(RULES[0], [['auto-c', 2]]);
+    setRuleHits(RULES[1], [['potential-a', 4]]);
+    setFhirSearch('_id=auto-c&_include=Patient:link', [match(patient('auto-c', 'golden-c')), include(golden('golden-c', 'auto-c'))]);
+    setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-c']);
+    expect(ids(result.FHIRConflictsMatches)).toEqual([]);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
+    expect(ids(result.matchedGoldenRecords)).toEqual(['golden-c']);
+  });
+
+  test('the highest-scoring auto match across rules decides the golden record', async () => {
+    setRuleHits(RULES[0], [['auto-c', 2]]);
+    setRuleHits(RULES[1], [['auto-a', 6]]);
+    setFhirSearch('_id=auto-c,auto-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(patient('auto-a', 'golden-a')),
+      include(golden('golden-c', 'auto-c')),
+      include(golden('golden-a', 'auto-a')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-a']);
+    expect(ids(result.FHIRConflictsMatches)).toEqual(['auto-c']);
+    expect(ids(result.matchedGoldenRecords)).toEqual(['golden-a']);
+  });
+
+  test('potential matches are reported when there is no auto match', async () => {
+    setRuleHits(RULES[0], []);
+    setRuleHits(RULES[1], [['potential-a', 4]]);
+    setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual([]);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
+    expect(ids(result.matchedGoldenRecords)).toEqual([]);
+  });
+});

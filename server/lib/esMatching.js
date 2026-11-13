@@ -298,12 +298,11 @@ const performMatch = ({
             potentialHits.push(hit);
           } else if(score >= decisionRule.autoMatchThreshold) {
             autoHits.push(hit);
-          }
-
-          // take the one with the highest score
-          if (score > parseFloat(maxScore) || (!maxScore && score >= decisionRule.autoMatchThreshold)) {
-            resourceID = id;
-            maxScore = score;
+            // the highest-scoring auto match, across all rules, decides which golden record the patient joins
+            if (maxScore === undefined || score > maxScore) {
+              resourceID = id;
+              maxScore = score;
+            }
           }
         }
         ESMatches.push({
