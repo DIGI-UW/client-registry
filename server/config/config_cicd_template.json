@@ -74,6 +74,12 @@
       },
       "brokenMatch": {
         "uri": "http://clientregistry.org/brokenMatch"
+      },
+      "confirmedMatch": {
+        "uri": "http://clientregistry.org/confirmedMatch"
+      },
+      "matchFlagReason": {
+        "uri": "http://clientregistry.org/matchFlagReason"
       }
     },
     "sync": {

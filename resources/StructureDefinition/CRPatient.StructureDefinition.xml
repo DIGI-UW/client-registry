@@ -54,5 +54,31 @@
         <profile value="http://ihris.org/CR/fhir/StructureDefinition/CRBrokenMatch" />
       </type>
     </element>
+    <element id="Patient.extension">
+      <path value="Patient.extension" />
+      <slicing>
+        <discriminator>
+          <type value="value" />
+          <path value="url" />
+        </discriminator>
+        <rules value="open" />
+      </slicing>
+    </element>
+    <element id="Patient.extension:CRConfirmedMatch">
+      <path value="Patient.extension" />
+      <sliceName value="CRConfirmedMatch" />
+      <type>
+        <code value="Extension" />
+        <profile value="http://clientregistry.org/confirmedMatch" />
+      </type>
+    </element>
+    <element id="Patient.extension:CRMatchFlagReason">
+      <path value="Patient.extension" />
+      <sliceName value="CRMatchFlagReason" />
+      <type>
+        <code value="Extension" />
+        <profile value="http://clientregistry.org/matchFlagReason" />
+      </type>
+    </element>
   </differential>
 </StructureDefinition>

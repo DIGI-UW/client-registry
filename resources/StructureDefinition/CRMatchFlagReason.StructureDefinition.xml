@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StructureDefinition xmlns="http://hl7.org/fhir">
+  <id value="CRMatchFlagReason" />
+  <url value="http://clientregistry.org/matchFlagReason" />
+  <name value="MatchFlagReason" />
+  <status value="draft" />
+  <fhirVersion value="4.0.0" />
+  <description value="Why this record was flagged for re-review. One extension is recorded per event; they are removed once a reviewer resolves the flag." />
+  <kind value="complex-type" />
+  <abstract value="false" />
+  <context>
+    <type value="element" />
+    <expression value="Patient" />
+  </context>
+  <type value="Extension" />
+  <baseDefinition value="http://hl7.org/fhir/StructureDefinition/Extension" />
+  <derivation value="constraint" />
+  <differential>
+    <element id="Extension.extension">
+      <path value="Extension.extension" />
+      <slicing>
+        <discriminator>
+          <type value="value" />
+          <path value="url" />
+        </discriminator>
+        <rules value="open" />
+      </slicing>
+    </element>
+    <element id="Extension.extension:reason">
+      <path value="Extension.extension" />
+      <sliceName value="reason" />
+      <short value="Why the record was flagged: confirmed-record-matches-elsewhere, golden-record-member-moved or golden-record-member-split." />
+      <min value="1" />
+      <max value="1" />
+    </element>
+    <element id="Extension.extension:reason.url">
+      <path value="Extension.extension.url" />
+      <fixedUri value="reason" />
+    </element>
+    <element id="Extension.extension:reason.value[x]">
+      <path value="Extension.extension.value[x]" />
+      <min value="1" />
+      <type>
+        <code value="code" />
+      </type>
+    </element>
+    <element id="Extension.extension:record">
+      <path value="Extension.extension" />
+      <sliceName value="record" />
+      <short value="The record that matched elsewhere or left the golden record." />
+      <min value="1" />
+      <max value="1" />
+    </element>
+    <element id="Extension.extension:record.url">
+      <path value="Extension.extension.url" />
+      <fixedUri value="record" />
+    </element>
+    <element id="Extension.extension:record.value[x]">
+      <path value="Extension.extension.value[x]" />
+      <min value="1" />
+      <type>
+        <code value="Reference" />
+      </type>
+    </element>
+    <element id="Extension.extension:from">
+      <path value="Extension.extension" />
+      <sliceName value="from" />
+      <short value="The golden record involved." />
+      <min value="1" />
+      <max value="1" />
+    </element>
+    <element id="Extension.extension:from.url">
+      <path value="Extension.extension.url" />
+      <fixedUri value="from" />
+    </element>
+    <element id="Extension.extension:from.value[x]">
+      <path value="Extension.extension.value[x]" />
+      <min value="1" />
+      <type>
+        <code value="Reference" />
+      </type>
+    </element>
+    <element id="Extension.extension:to">
+      <path value="Extension.extension" />
+      <sliceName value="to" />
+      <short value="The golden record the record matched or moved to, when there is one." />
+      <min value="0" />
+      <max value="1" />
+    </element>
+    <element id="Extension.extension:to.url">
+      <path value="Extension.extension.url" />
+      <fixedUri value="to" />
+    </element>
+    <element id="Extension.extension:to.value[x]">
+      <path value="Extension.extension.value[x]" />
+      <min value="1" />
+      <type>
+        <code value="Reference" />
+      </type>
+    </element>
+    <element id="Extension.extension:date">
+      <path value="Extension.extension" />
+      <sliceName value="date" />
+      <short value="When the record was flagged." />
+      <min value="1" />
+      <max value="1" />
+    </element>
+    <element id="Extension.extension:date.url">
+      <path value="Extension.extension.url" />
+      <fixedUri value="date" />
+    </element>
+    <element id="Extension.extension:date.value[x]">
+      <path value="Extension.extension.value[x]" />
+      <min value="1" />
+      <type>
+        <code value="dateTime" />
+      </type>
+    </element>
+    <element id="Extension.url">
+      <path value="Extension.url" />
+      <fixedUri value="http://clientregistry.org/matchFlagReason" />
+    </element>
+    <element id="Extension.value[x]">
+      <path value="Extension.value[x]" />
+      <max value="0" />
+    </element>
+  </differential>
+</StructureDefinition>
