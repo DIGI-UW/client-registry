@@ -13,12 +13,12 @@ const fhirWrapper = require('../fhir')();
 const medMatching = require('../medMatching')();
 const esMatching = require('../esMatching');
 const cacheFHIR = require('../tools/cacheFHIR');
+const adjudicationMixin = require('./adjudicationMixin');
 const logger = require('../winston');
 const config = require('../config');
 const matchAutoURI = URI("http://openclientregistry.org/fhir").segment('automatch').toString();
 const matchIssuesURI = URI("http://openclientregistry.org/fhir").segment('matchIssues').toString();
 const reprocessingURI = URI("http://openclientregistry.org/fhir").segment('require-reprocess').toString();
-const humanAdjudURI = URI("http://openclientregistry.org/fhir").segment('humanAdjudication').toString();
 const processingPatients = [];
 let reprocessing_running = false;
 
@@ -540,6 +540,60 @@ const addPatient = (clientID, patientsBundle, callback) => {
     }
   };
 
+  /**
+   * Flags the records left behind when `patient` moves off golden records that still contain a human-protected member.
+   * Flagged records are added to `bundle`. Calls `callback(false)` once done; lookup failures are logged and leave
+   * nothing flagged rather than failing the submission.
+   */
+  const flagMembersLeftBehind = ({ patient, previousGoldenRecords, movedToExistingGoldenRecord, bundle }, callback) => {
+    const self = `Patient/${patient.id}`;
+    const newGoldenRefs = (patient.link || []).map((link) => link.other.reference);
+    let memberIds = [];
+    for (const golden of previousGoldenRecords) {
+      if (newGoldenRefs.includes(`Patient/${golden.resource.id}`)) {
+        continue;
+      }
+      const ids = adjudicationMixin.goldenRecordMembers(golden.resource)
+        .filter((reference) => reference !== self)
+        .map((reference) => reference.split('/')[1]);
+      memberIds = memberIds.concat(ids.filter((id) => !memberIds.includes(id)));
+    }
+    if (memberIds.length === 0) {
+      return callback(false);
+    }
+    fhirWrapper.getResource({
+      resource: 'Patient',
+      query: `_id=${memberIds.join(',')}`,
+      noCaching: true
+    }, (membersData, statusCode) => {
+      if (statusCode < 200 || statusCode > 299) {
+        logger.error(`Unable to load the records left behind by Patient/${patient.id}, they were not checked for re-review`);
+        return callback(false);
+      }
+      const members = {};
+      for (const entry of membersData.entry || []) {
+        members[entry.resource.id] = entry.resource;
+      }
+      const flagged = adjudicationMixin.flagRecordsLeftBehind(
+        patient,
+        previousGoldenRecords.map((golden) => golden.resource),
+        members,
+        movedToExistingGoldenRecord
+      );
+      for (const member of flagged) {
+        logger.info(`Flagging Patient/${member.id} for re-review after Patient/${patient.id} left its golden record`);
+        bundle.entry.push({
+          resource: member,
+          request: {
+            method: 'PUT',
+            url: `Patient/${member.id}`,
+          },
+        });
+      }
+      return callback(false);
+    });
+  };
+
   const findMatches = ({
     patient,
     currentLinks = [],
@@ -562,6 +616,17 @@ const addPatient = (clientID, patientsBundle, callback) => {
     if(currentLinks.length > 0) {
       currentGoldenLink = currentLinks[0].resource.id;
     }
+    let movedToExistingGoldenRecord = false;
+    /**
+     * Finishes matching `patient`. When an update moves a record that isn't human-protected off a golden record that
+     * still has human-protected members, the members left behind are flagged for re-review in the same bundle.
+     */
+    const done = (err, ...rest) => {
+      if (err || newPatient || hasHumanAdjudTag || autoMatchPatientWithHumanAdjudTag) {
+        return callback(err, ...rest);
+      }
+      flagMembersLeftBehind({ patient, previousGoldenRecords: currentLinks, movedToExistingGoldenRecord, bundle }, callback);
+    };
     matchingTool.performMatch({
       sourceResource: patient,
       ignoreList: [patient.id],
@@ -577,7 +642,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
       if (error) {
         operSummary.outcome = '8';
         operSummary.outcomeDesc = 'An error occured while finding matches';
-        return callback(error, responseBundle, operationSummary);
+        return done(error, responseBundle, operationSummary);
       }
       operSummary.FHIRAutoMatches = FHIRAutoMatched.entry;
       operSummary.FHIRPotentialMatches = FHIRPotentialMatches.entry;
@@ -693,7 +758,8 @@ const addPatient = (clientID, patientsBundle, callback) => {
           existsConflictMatches = true;
         }
       }
-      if(existsConflictMatches) {
+      // a record flagged for re-review stays flagged until a reviewer resolves it, even if it no longer conflicts
+      if(existsConflictMatches || adjudicationMixin.hasFlagReasons(patient)) {
         if(!patient.meta) {
           patient.meta = {};
         }
@@ -739,7 +805,15 @@ const addPatient = (clientID, patientsBundle, callback) => {
         });
       }
       // end of tagging match issues
-      if (matchedGoldenRecords.entry && matchedGoldenRecords.entry.length === 0) {
+      if (matchedGoldenRecords.entry && matchedGoldenRecords.entry.length === 0 && hasHumanAdjudTag && !autoMatchPatientWithHumanAdjudTag) {
+        // a human-protected record keeps the golden record(s) it already has
+        for (const currentLink of currentLinks) {
+          operSummary.cruid.push(currentLink.resource.resourceType + '/' + currentLink.resource.id);
+          responseHeaders.CRUID.push(currentLink.resource.resourceType + '/' + currentLink.resource.id);
+          responseHeaders.patientID.push(`Patient/${patient.id}`);
+        }
+        return done(false);
+      } else if (matchedGoldenRecords.entry && matchedGoldenRecords.entry.length === 0) {
         let goldenRecord;
         // check if this patient had a golden record and that golden record has one link which is this patient, then reuse
         const existLinkPromise = new Promise((resolve) => {
@@ -846,7 +920,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
           promise.then((resp, err) => {
             if (err) {
               logger.error('An error occured while saving patient and golden record');
-              return callback(err);
+              return done(err);
             }
             // if has human adjudication tag then already has golden record
             if(!hasHumanAdjudTag || (hasHumanAdjudTag && autoMatchPatientWithHumanAdjudTag)) {
@@ -869,13 +943,13 @@ const addPatient = (clientID, patientsBundle, callback) => {
             bundle.entry.push(goldenRecordResource);
             bundle.entry.push(patientResource);
             operSummary.cruid.push(goldenRecord.resourceType + '/' + goldenRecord.id);
-            return callback(false);
+            return done(false);
           }).catch((err) => {
             if (!operSummary.outcome) {
               operSummary.outcome = '8';
               operSummary.outcomeDesc = 'Unknown Error Occured';
             }
-            return callback(err);
+            return done(err);
           });
         });
       } else if (matchedGoldenRecords.entry && matchedGoldenRecords.entry.length > 0) {
@@ -891,21 +965,13 @@ const addPatient = (clientID, patientsBundle, callback) => {
             });
             // if matched golden record is different from the existing golden record then this is a conflict
             if(!isSame) {
-              if(!patient.meta) {
-                patient.meta = {};
-              }
-              if(!patient.meta.tag) {
-                patient.meta.tag = [];
-              }
-              let tagExist = patient.meta.tag.find((tag) => {
-                return tag.system === matchIssuesURI && tag.code === 'conflictMatches';
+              const flagged = adjudicationMixin.flagForReview(patient, {
+                reason: adjudicationMixin.FLAG_REASONS.CONFIRMED_RECORD_MATCHES_ELSEWHERE,
+                record: `Patient/${patient.id}`,
+                from: currentLinks.length > 0 ? `Patient/${currentLinks[0].resource.id}` : undefined,
+                to: `Patient/${goldenRecord.resource.id}`,
               });
-              if(!tagExist) {
-                patient.meta.tag.push({
-                  system: matchIssuesURI,
-                  code: 'conflictMatches',
-                  display: 'Conflict On Match'
-                });
+              if(flagged) {
                 bundle.entry.push({
                   resource: patient,
                   request: {
@@ -917,6 +983,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
             }
           }
         } else {
+          movedToExistingGoldenRecord = true;
           if (currentLinks.length > 0) {
             /**
              * The purpose for this piece of code is to remove this patient from existing golden links
@@ -988,12 +1055,12 @@ const addPatient = (clientID, patientsBundle, callback) => {
         operSummary.FHIRPotentialMatches = FHIRPotentialMatches.entry;
         operSummary.FHIRConflictsMatches = FHIRConflictsMatches.entry;
         operSummary.ESMatches = ESMatches;
-        return callback(false);
+        return done(false);
       } else {
         operSummary.outcome = '8';
         operSummary.outcomeDesc = 'Invalid response returned when attempted to get matches';
         logger.error('Invalid response returned when attempted to get matches');
-        return callback(true);
+        return done(true);
       }
     });
   };
@@ -1017,6 +1084,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
     if(processingPatients.length > 1) {
       markForReprocessing = true;
     }
+    adjudicationMixin.removeRegistryTags(newPatient.resource);
     processCSVTag(newPatient.resource);
     let csvCode = getCSVTag(newPatient.resource);
     const operSummary = {};
@@ -1086,6 +1154,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
       if (existingPatients.length === 0) {
         operSummary.action = 'create';
         delete newPatient.resource.link;
+        adjudicationMixin.removeRegistryExtensions(newPatient.resource);
         if(!newPatient.resource.id) {
           newPatient.resource.id = uuid4();
         }
@@ -1176,9 +1245,15 @@ const addPatient = (clientID, patientsBundle, callback) => {
             });
           }
         }
-        let adjudTag = existingPatient.resource.meta && existingPatient.resource.meta.tag && existingPatient.resource.meta.tag.find((tag) => {
-          return tag.system === humanAdjudURI && tag.code === 'humanAdjudication';
-        });
+        let goldenRecordMembers = [];
+        for (const goldenRecord of goldenRecords) {
+          goldenRecordMembers = goldenRecordMembers.concat((goldenRecord.resource.link || []).map((link) => link.other.reference));
+        }
+        // human-protected records keep their links when re-matched; a different match only flags them for re-review.
+        // autoMatchPatientWithHumanAdjudTag turns that protection off, so auto matching can move any record. A record
+        // with no golden record has nothing to keep, so it is matched like any other.
+        let adjudTag = !autoMatchPatientWithHumanAdjudTag && goldenRecords.length > 0 &&
+          adjudicationMixin.isHumanProtected(existingPatient.resource, goldenRecordMembers);
         async.series([
           /**
            * overwrite with this new Patient to existing CR patient who has same identifier as the new patient
@@ -1190,11 +1265,11 @@ const addPatient = (clientID, patientsBundle, callback) => {
               existingLinks = _.cloneDeep(goldenRecords);
             }
             delete newPatient.resource.link;
-            // if patient has human adjudication tag then dont delete existing link as no modification will be done even if there will be some new auto matches
-            if(!adjudTag || (adjudTag && autoMatchPatientWithHumanAdjudTag)) {
+            // human-protected records keep their links whatever the new matches are
+            if(!adjudTag) {
               delete existingPatient.resource.link;
             }
-            existingPatient.resource = _.merge(existingPatient.resource, newPatient.resource);
+            existingPatient.resource = adjudicationMixin.mergeSubmittedPatient(existingPatient.resource, newPatient.resource);
             existingPatient.resource.id = id;
             bundle.entry.push({
               resource: existingPatient.resource,
