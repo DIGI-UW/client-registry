@@ -5,6 +5,7 @@ const moment = require('moment');
 const async = require('async');
 const uuid4 = require('uuid/v4');
 const generalMixin = require('../mixins/generalMixin');
+const adjudicationMixin = require('../mixins/adjudicationMixin');
 const matchMixin = require('../mixins/matchMixin');
 const fhirWrapper = require('../fhir')();
 const medMatching = require('../medMatching')();
@@ -14,6 +15,96 @@ const config = require('../config');
 const matchIssuesURI = URI(config.get("systems:CRBaseURI")).segment('matchIssues').toString();
 const matchAutoURI = URI("http://openclientregistry.org/fhir").segment('automatch').toString();
 const humanAdjudicationURI = URI(config.get("systems:CRBaseURI")).segment('humanAdjudication').toString();
+
+/**
+ * Records the human decisions implied by a saved resolve page (see `applyReviewConfirmations`) and clears flag reasons
+ * from records on the page that are no longer flagged. Runs after the page's other changes are saved, so it works
+ * from fresh copies.
+ *
+ * @param resolves The resolve page payload, one `{id, uid, ouid}` per record on the page
+ * @param resolvingFrom Id of the record the resolve page was opened for
+ * @param callback Called with an error if loading or saving failed
+ */
+function recordReviewConfirmations(resolves, resolvingFrom, callback) {
+  const reviewedIds = [];
+  for (const resolve of resolves) {
+    if (resolve.id && !reviewedIds.includes(resolve.id)) {
+      reviewedIds.push(resolve.id);
+    }
+  }
+  if (reviewedIds.length === 0) {
+    return callback(null);
+  }
+  const resources = {};
+  const load = (ids, done) => {
+    fhirWrapper.getResource({
+      resource: 'Patient',
+      query: `_id=${ids.join(',')}`,
+      noCaching: true
+    }, (data, statusCode) => {
+      if (statusCode < 200 || statusCode > 299) {
+        return done(true);
+      }
+      for (const entry of data.entry || []) {
+        resources[entry.resource.id] = entry.resource;
+      }
+      return done(null);
+    });
+  };
+  load(reviewedIds, (err) => {
+    if (err) {
+      logger.error('Unable to load reviewed records, confirmed matches were not recorded');
+      return callback(err);
+    }
+    // records confirmed with a reviewed record that moved may need their side of the confirmation removed
+    const partnerIds = [];
+    for (const resolve of resolves) {
+      if (resolve.uid === resolve.ouid || !resources[resolve.id]) {
+        continue;
+      }
+      for (const reference of adjudicationMixin.getConfirmedMatches(resources[resolve.id])) {
+        const id = reference.split('/')[1];
+        if (!reviewedIds.includes(id) && !partnerIds.includes(id)) {
+          partnerIds.push(id);
+        }
+      }
+    }
+    const loadPartners = (done) => partnerIds.length > 0 ? load(partnerIds, done) : done(null);
+    loadPartners((err) => {
+      if (err) {
+        logger.error('Unable to load records confirmed with moved records, confirmed matches were not recorded');
+        return callback(err);
+      }
+      const changed = adjudicationMixin.applyReviewConfirmations(resolves, resources, resolvingFrom);
+      for (const id of reviewedIds) {
+        if (resources[id] && adjudicationMixin.clearResolvedFlagReasons(resources[id]) && !changed.includes(id)) {
+          changed.push(id);
+        }
+      }
+      if (changed.length === 0) {
+        return callback(null);
+      }
+      // a transaction, so both sides of a confirmation are saved or neither is
+      const bundle = {
+        resourceType: 'Bundle',
+        type: 'transaction',
+        entry: changed.map((id) => ({
+          resource: resources[id],
+          request: {
+            method: 'PUT',
+            url: `Patient/${id}`
+          }
+        }))
+      };
+      fhirWrapper.saveResource({ resourceData: bundle }, (err) => {
+        if (err) {
+          logger.error('Unable to save confirmed matches');
+        }
+        return callback(err);
+      });
+    });
+  });
+}
 
 router.post('/resolve-match-issue', async(req, res) => {
   logger.info('Received a request to resolve match issues');
@@ -78,6 +169,8 @@ router.post('/resolve-match-issue', async(req, res) => {
         logger.error('An error has occured, stop resolving match issues');
         return res.status(statusCode).send();
       }
+      // records the reviewer put in the same "New CR ID" bucket share one new golden record
+      const newGoldenRecords = {};
       for(let patient of resolves) {
         if(patient.uid !== patient.ouid) {
           let patientResource = originalResourceData.entry.find((entry) => {
@@ -90,9 +183,12 @@ router.post('/resolve-match-issue', async(req, res) => {
             return entry.resource.id === patient.uid;
           });
           if(patient.uid.startsWith('New CR ID')) {
-            newCRUID = {};
-            newCRUID.resource = fhirWrapper.createGoldenRecord();
-            newCRUID.resource.link = [];
+            if(!newGoldenRecords[patient.uid]) {
+              const resource = fhirWrapper.createGoldenRecord();
+              resource.link = [];
+              newGoldenRecords[patient.uid] = { resource };
+            }
+            newCRUID = newGoldenRecords[patient.uid];
           }
           // remove old CRUID  and add new CRUID from/to patient
           for(let index in patientResource.resource.link) {
@@ -147,13 +243,16 @@ router.post('/resolve-match-issue', async(req, res) => {
             },
             type: 'seealso'
           });
-          modifiedResourceData.entry.push({
-            resource: newCRUID.resource,
-            request: {
-              method: 'PUT',
-              url: 'Patient/' + newCRUID.resource.id
-            }
-          });
+          const newCRUIDQueued = modifiedResourceData.entry.find((entry) => entry.resource === newCRUID.resource);
+          if(!newCRUIDQueued) {
+            modifiedResourceData.entry.push({
+              resource: newCRUID.resource,
+              request: {
+                method: 'PUT',
+                url: 'Patient/' + newCRUID.resource.id
+              }
+            });
+          }
           //end of adding patient into new CRUID
         }
       }
@@ -193,6 +292,8 @@ router.post('/resolve-match-issue', async(req, res) => {
           if(!resolvePatientResource) {
             return nxtRes();
           }
+          // a "New CR ID" bucket is a placeholder for the golden record created for it
+          const finalGoldenId = newGoldenRecords[resolvePatient.uid] ? newGoldenRecords[resolvePatient.uid].resource.id : resolvePatient.uid;
           matchingTool.performMatch({
             sourceResource: resolvePatientResource.resource,
             ignoreList: [resolvePatientResource.resource.id],
@@ -208,7 +309,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(entry.resource.link) {
                 link = entry.resource.link[0].split('/')[1];
               }
-              if(resolvePatient.uid === link) {
+              if(finalGoldenId === link) {
                 needsResolving = false;
               }
               //if a connflict comes from patient selected for resolving and user decided to remove the flag then dont add this to conflicts
@@ -225,7 +326,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(entry.resource.link) {
                 link = entry.resource.link[0].other.reference.split('/')[1];
               }
-              if(resolvePatient.uid === link) {
+              if(finalGoldenId === link) {
                 needsResolving = false;
               }
               //if a potential match comes from patient selected for resolving and user decided to remove the flag then dont add this to potential matches
@@ -244,7 +345,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(entry.resource.link) {
                 link = entry.resource.link[0].other.reference.split('/')[1];
               }
-              if(resolvePatient.uid === link) {
+              if(finalGoldenId === link) {
                 needsResolving = false;
               }
               //if a potential match comes from patient selected for resolving and user decided to remove the flag then dont add this to potential matches
@@ -256,7 +357,7 @@ router.post('/resolve-match-issue', async(req, res) => {
             // end of removing any resolved potential matches
 
             async.parallel({
-              autoMatches: async (callback) => {
+              autoMatches: async () => {
                 if(flagType === 'autoMatches' && removeFlag) {
                   if(resolvePatientResource.resource.meta && resolvePatientResource.resource.meta.tag) {
                     for(let tagIndex in resolvePatientResource.resource.meta.tag) {
@@ -292,11 +393,10 @@ router.post('/resolve-match-issue', async(req, res) => {
                     }).catch(() => {
                       logger.error('An error has occured while removing auto match tag');
                       errorOccured = true;
-                      return callback(null);
                     });
                     logger.info('Auto match tag removed');
                   } else {
-                    return callback(null);
+                    return;
                   }
                 } else {
                   if(!resolvePatientResource.resource.meta) {
@@ -315,10 +415,10 @@ router.post('/resolve-match-issue', async(req, res) => {
                       display: 'Auto Matches'
                     });
                   }
-                  return callback(null);
+                  return;
                 }
               },
-              potentialMatches: async (callback) => {
+              potentialMatches: async () => {
                 if(FHIRPotentialMatches.entry.length === 0 || (flagType === 'potentialMatches' && removeFlag)) {
                   if(resolvePatientResource.resource.meta && resolvePatientResource.resource.meta.tag) {
                     for(let tagIndex in resolvePatientResource.resource.meta.tag) {
@@ -354,11 +454,10 @@ router.post('/resolve-match-issue', async(req, res) => {
                     }).catch(() => {
                       logger.error('An error has occured while removing potential match tag');
                       errorOccured = true;
-                      return callback(null);
                     });
                     logger.info('Potential match tag removed');
                   } else {
-                    return callback(null);
+                    return;
                   }
                 } else {
                   if(!resolvePatientResource.resource.meta) {
@@ -377,10 +476,10 @@ router.post('/resolve-match-issue', async(req, res) => {
                       display: 'Potential Matches'
                     });
                   }
-                  return callback(null);
+                  return;
                 }
               },
-              conflictsMatches: async (callback) => {
+              conflictsMatches: async () => {
                 if(FHIRConflictsMatches.entry.length === 0 || (flagType === 'conflictMatches' && removeFlag)) {
                   if(resolvePatientResource.resource.meta && resolvePatientResource.resource.meta.tag) {
                     for(let tagIndex in resolvePatientResource.resource.meta.tag) {
@@ -415,10 +514,9 @@ router.post('/resolve-match-issue', async(req, res) => {
                     }).catch(() => {
                       logger.error('An error has occured while removing conflict match tag');
                       errorOccured = true;
-                      return callback(null);
                     });
                   } else {
-                    return callback(null);
+                    return;
                   }
                 } else {
                   if(!resolvePatientResource.resource.meta) {
@@ -437,7 +535,7 @@ router.post('/resolve-match-issue', async(req, res) => {
                       display: 'Conflict On Match'
                     });
                   }
-                  return callback(null);
+                  return;
                 }
               }
             }, () => {
@@ -461,7 +559,9 @@ router.post('/resolve-match-issue', async(req, res) => {
           if(errorOccured) {
             return res.status(500).send();
           }
-          return res.status(200).send();
+          recordReviewConfirmations(resolves, resolvingFrom, (err) => {
+            return res.status(err ? 500 : 200).send();
+          });
         });
       });
     });
@@ -566,11 +666,15 @@ router.post('/resolve-match-issue', async(req, res) => {
           if(err) {
             return res.status(500).send();
           }
-          return res.status(200).send();
+          recordReviewConfirmations(resolves, resolvingFrom, (err) => {
+            return res.status(err ? 500 : 200).send();
+          });
         });
       });
     } else {
-      return res.status(202).send();
+      recordReviewConfirmations(resolves, resolvingFrom, (err) => {
+        return res.status(err ? 500 : 202).send();
+      });
     }
   }
 });
@@ -765,6 +869,7 @@ router.post('/break-match', (req, res) => {
                     }
                   });
                 }
+                adjudicationMixin.removeConfirmedMatch(resourceData.entry[index].resource, linkedRec.other.reference);
               }
             }
           }
@@ -855,6 +960,7 @@ router.post('/break-match', (req, res) => {
                   const extExist = linkedRecord.resource.extension.find((extension) => {
                     return extension.url === config.get("systems:brokenMatch:uri") && extension.valueReference.reference === 'Patient/' + resourceData.entry[index].resource.id;
                   });
+                  let changed = adjudicationMixin.removeConfirmedMatch(linkedRecord.resource, 'Patient/' + resourceData.entry[index].resource.id);
                   if (!extExist) {
                     linkedRecord.resource.extension.push({
                       url: config.get("systems:brokenMatch:uri"),
@@ -862,6 +968,10 @@ router.post('/break-match', (req, res) => {
                         reference: 'Patient/' + resourceData.entry[index].resource.id
                       }
                     });
+                    changed = true;
+                  }
+                  const inBundle = bundle.entry.find((entry) => entry.resource === linkedRecord.resource);
+                  if (changed && !inBundle) {
                     bundle.entry.push({
                       resource: linkedRecord.resource,
                       request: {

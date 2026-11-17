@@ -1,0 +1,336 @@
+'use strict';
+/**
+ * Tests how the resolve and break-match routes record human decisions. FHIR is replaced by an in-memory store and
+ * matching finds nothing, so only the decisions made in the request change the records. Like HAPI, the store keeps a
+ * resource's existing tags on PUT, and only `$meta-delete`, which completes asynchronously, removes them.
+ */
+const mockStore = {};
+// queries to fail, and ids whose save fails (rejecting the whole bundle if it's a transaction)
+const mockFailures = { queries: [], saveIds: [] };
+const mockClone = (value) => JSON.parse(JSON.stringify(value));
+let mockGoldenCounter = 0;
+
+jest.mock('../lib/fhir', () => () => ({
+  getResource({ query, id }, callback) {
+    if (id) {
+      return mockStore[id] ? callback(mockClone(mockStore[id]), 200) : callback({}, 404);
+    }
+    if (mockFailures.queries.includes(query)) {
+      return callback({}, 503);
+    }
+    const entry = [];
+    for (const requested of query.replace('_id=', '').split(',')) {
+      const key = requested.replace('Patient/', '');
+      if (mockStore[key] && !entry.find((existing) => existing.resource.id === key)) {
+        entry.push({ resource: mockClone(mockStore[key]) });
+      }
+    }
+    return callback({ resourceType: 'Bundle', entry }, 200);
+  },
+  saveResource({ resourceData }, callback) {
+    const failing = resourceData.entry.some((entry) => mockFailures.saveIds.includes(entry.resource.id));
+    if (failing && resourceData.type === 'transaction') {
+      return callback(true);
+    }
+    for (const entry of resourceData.entry) {
+      if (mockFailures.saveIds.includes(entry.resource.id)) {
+        continue;
+      }
+      const incoming = mockClone(entry.resource);
+      const storedTags = (mockStore[incoming.id] && mockStore[incoming.id].meta && mockStore[incoming.id].meta.tag) || [];
+      incoming.meta = incoming.meta || {};
+      incoming.meta.tag = incoming.meta.tag || [];
+      for (const tag of storedTags) {
+        if (!incoming.meta.tag.find((existing) => existing.system === tag.system && existing.code === tag.code)) {
+          incoming.meta.tag.push(tag);
+        }
+      }
+      mockStore[incoming.id] = incoming;
+    }
+    callback(null);
+  },
+  '$meta-delete'({ resourceParameters, resourceID }) {
+    const tag = resourceParameters.parameter[0].valueMeta.tag;
+    return new Promise((resolve) => setTimeout(() => {
+      const resource = mockStore[resourceID];
+      if (resource && resource.meta && resource.meta.tag) {
+        resource.meta.tag = resource.meta.tag.filter((existing) => !(existing.system === tag.system && existing.code === tag.code));
+      }
+      resolve();
+    }, 20));
+  },
+  createGoldenRecord() {
+    mockGoldenCounter++;
+    return { id: `newgolden${mockGoldenCounter}`, resourceType: 'Patient', meta: { tag: [{ code: 'goldenRecord' }] } };
+  },
+}));
+const mockMatches = { auto: () => [], potential: [] };
+jest.mock('../lib/esMatching', () => ({
+  performMatch(args, callback) {
+    callback({
+      FHIRAutoMatched: { entry: mockMatches.auto(args).map((resource) => ({ resource: mockClone(resource) })) },
+      FHIRPotentialMatches: { entry: mockMatches.potential.map((resource) => ({ resource: mockClone(resource) })) },
+      FHIRConflictsMatches: { entry: [] },
+    });
+  },
+}));
+
+const supertest = require('supertest');
+const express = require('express');
+const route = require('../lib/routes/match');
+
+const app = express();
+app.use(express.json());
+app.use('/', route);
+
+const CONFIRMED = 'http://clientregistry.org/confirmedMatch';
+const BROKEN = 'http://clientregistry.org/brokenMatch';
+const FLAG = 'http://clientregistry.org/matchFlagReason';
+const CONFLICT = { system: 'http://openclientregistry.org/fhir/matchIssues', code: 'conflictMatches' };
+const confirmation = (reference) => ({ url: CONFIRMED, valueReference: { reference } });
+const patient = (id, goldenId, extension = []) => ({
+  resourceType: 'Patient',
+  id,
+  link: [{ other: { reference: `Patient/${goldenId}` }, type: 'refer' }],
+  extension,
+});
+const golden = (id, members) => ({
+  resourceType: 'Patient',
+  id,
+  meta: { tag: [{ code: 'goldenRecord' }] },
+  link: members.map((member) => ({ other: { reference: `Patient/${member}` }, type: 'seealso' })),
+});
+const confirmed = (id) => (mockStore[id].extension || [])
+  .filter((ext) => ext.url === CONFIRMED)
+  .map((ext) => ext.valueReference.reference)
+  .sort();
+const goldenOf = (id) => mockStore[id].link[0].other.reference;
+const resolve = (body) => supertest(app).post('/resolve-match-issue').send(body);
+
+beforeEach(() => {
+  mockFailures.queries = [];
+  mockFailures.saveIds = [];
+  mockMatches.auto = () => [];
+  mockMatches.potential = [];
+  for (const key of Object.keys(mockStore)) {
+    delete mockStore[key];
+  }
+});
+
+describe('resolve-match-issue', () => {
+  test('confirms records the reviewer moves onto the same golden record', async () => {
+    mockStore.A = patient('A', 'G2');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(goldenOf('A')).toBe('Patient/G1');
+    expect(confirmed('A')).toEqual(['Patient/B']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+  });
+
+  test('puts records moved to the same new CR ID on one new golden record and confirms them', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.C = patient('C', 'G1');
+    mockStore.D = patient('D', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B', 'C', 'D']);
+    const res = await resolve({
+      resolvingFrom: 'C', removeFlag: false, flagType: 'conflictMatches',
+      resolves: [
+        { id: 'A', uid: 'New CR ID 1', ouid: 'G1' },
+        { id: 'B', uid: 'New CR ID 1', ouid: 'G1' },
+        { id: 'D', uid: 'New CR ID 2', ouid: 'G1' },
+        { id: 'C', uid: 'G1', ouid: 'G1' },
+      ],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(goldenOf('A')).toBe(goldenOf('B'));
+    expect(goldenOf('D')).not.toBe(goldenOf('A'));
+    expect(goldenOf('D')).not.toBe('Patient/G1');
+    const newGolden = mockStore[goldenOf('A').split('/')[1]];
+    expect(newGolden.link.map((link) => link.other.reference).sort()).toEqual(['Patient/A', 'Patient/B']);
+    expect(mockStore.G1.link.map((link) => link.other.reference)).toEqual(['Patient/C']);
+    expect(confirmed('A')).toEqual(['Patient/B']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+    expect(confirmed('C')).toEqual([]);
+    expect(confirmed('D')).toEqual([]);
+  });
+
+  test('confirms on a save with no changes and no flag removal', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(202);
+    expect(confirmed('A')).toEqual(['Patient/B']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+  });
+
+  test('confirms and clears flag reasons on a save with no changes', async () => {
+    mockStore.A = patient('A', 'G1', [{ url: FLAG, extension: [{ url: 'reason', valueCode: 'golden-record-member-moved' }] }]);
+    mockStore.A.meta = { tag: [{ ...CONFLICT }] };
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: true, flagType: 'conflictMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(confirmed('A')).toEqual(['Patient/B']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+    expect(mockStore.A.extension.filter((ext) => ext.url === FLAG)).toEqual([]);
+  });
+
+  test('removes the flag and its reasons when the reviewer moves a flagged record', async () => {
+    mockStore.A = patient('A', 'G1', [{ url: FLAG, extension: [{ url: 'reason', valueCode: 'golden-record-member-moved' }] }]);
+    mockStore.A.meta = { tag: [{ ...CONFLICT }] };
+    mockStore.B = patient('B', 'G2');
+    mockStore.G1 = golden('G1', ['A']);
+    mockStore.G2 = golden('G2', ['B']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: true, flagType: 'conflictMatches',
+      resolves: [{ id: 'A', uid: 'G2', ouid: 'G1' }, { id: 'B', uid: 'G2', ouid: 'G2' }],
+    });
+    await new Promise((done) => setTimeout(done, 100));
+
+    expect(res.statusCode).toBe(200);
+    expect(mockStore.A.meta.tag.filter((tag) => tag.code === 'conflictMatches')).toEqual([]);
+    expect(mockStore.A.extension.filter((ext) => ext.url === FLAG)).toEqual([]);
+  });
+
+  test('does not confirm records on the page that the reviewer neither resolved nor moved', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.C = patient('C', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B', 'C']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }, { id: 'C', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(202);
+    expect(confirmed('A')).toEqual(['Patient/B', 'Patient/C']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+    expect(confirmed('C')).toEqual(['Patient/A']);
+  });
+
+  test('does not flag records the reviewer moved to the same new CR ID as conflicting with each other', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.C = patient('C', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B', 'C']);
+    // A and B auto-match each other
+    mockMatches.auto = ({ sourceResource }) => [mockStore[sourceResource.id === 'A' ? 'B' : 'A']];
+    const res = await resolve({
+      resolvingFrom: 'C', removeFlag: false, flagType: 'conflictMatches',
+      resolves: [
+        { id: 'A', uid: 'New CR ID 1', ouid: 'G1' },
+        { id: 'B', uid: 'New CR ID 1', ouid: 'G1' },
+        { id: 'C', uid: 'G1', ouid: 'G1' },
+      ],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(goldenOf('A')).toBe(goldenOf('B'));
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).not.toContain('conflictMatches');
+    expect(mockStore.B.meta.tag.map((tag) => tag.code)).not.toContain('conflictMatches');
+  });
+
+  test('saves both sides of a confirmation or neither', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    mockFailures.saveIds = ['B'];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(500);
+    expect(confirmed('A')).toEqual([]);
+    expect(confirmed('B')).toEqual([]);
+  });
+
+  test('fails when the reviewed records cannot be loaded to record confirmations', async () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    mockFailures.queries = ['_id=A,B'];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(500);
+  });
+
+  test('keeps a moved record\'s confirmation with an unreviewed partner on its new golden record only', async () => {
+    mockStore.A = patient('A', 'G1', [confirmation('Patient/C'), confirmation('Patient/D')]);
+    mockStore.B = patient('B', 'G2');
+    mockStore.C = patient('C', 'G2', [confirmation('Patient/A')]);
+    mockStore.D = patient('D', 'G1', [confirmation('Patient/A')]);
+    mockStore.G1 = golden('G1', ['A', 'D']);
+    mockStore.G2 = golden('G2', ['B', 'C']);
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'conflictMatches',
+      resolves: [{ id: 'A', uid: 'G2', ouid: 'G1' }, { id: 'B', uid: 'G2', ouid: 'G2' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(confirmed('A')).toEqual(['Patient/B', 'Patient/C']);
+    expect(confirmed('C')).toEqual(['Patient/A']);
+    expect(confirmed('D')).toEqual([]);
+  });
+});
+
+describe('break-match', () => {
+  test('removes confirmations on both sides', async () => {
+    mockStore.A = patient('A', 'G1', [confirmation('Patient/B'), confirmation('Patient/C')]);
+    mockStore.B = patient('B', 'G1', [confirmation('Patient/A')]);
+    mockStore.C = patient('C', 'G1', [confirmation('Patient/A')]);
+    mockStore.G1 = golden('G1', ['A', 'B', 'C']);
+    const res = await supertest(app).post('/break-match').send(['Patient/A']);
+
+    expect(res.statusCode).toBe(200);
+    expect(confirmed('A')).toEqual([]);
+    expect(confirmed('B')).toEqual([]);
+    expect(confirmed('C')).toEqual([]);
+  });
+
+  test('removes the confirmation from a partner that already had a broken match with the record', async () => {
+    mockStore.A = patient('A', 'G1', [confirmation('Patient/B')]);
+    mockStore.B = patient('B', 'G1', [{ url: BROKEN, valueReference: { reference: 'Patient/A' } }, confirmation('Patient/A')]);
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    const res = await supertest(app).post('/break-match').send(['Patient/A']);
+
+    expect(res.statusCode).toBe(200);
+    expect(confirmed('B')).toEqual([]);
+    expect(mockStore.B.extension.filter((ext) => ext.url === BROKEN)).toHaveLength(1);
+  });
+
+  test('keeps confirmations between records broken off together', async () => {
+    mockStore.A = patient('A', 'G1', [confirmation('Patient/B'), confirmation('Patient/C')]);
+    mockStore.B = patient('B', 'G1', [confirmation('Patient/A'), confirmation('Patient/C')]);
+    mockStore.C = patient('C', 'G1', [confirmation('Patient/A'), confirmation('Patient/B')]);
+    mockStore.G1 = golden('G1', ['A', 'B', 'C']);
+    const res = await supertest(app).post('/break-match').send(['Patient/A', 'Patient/B']);
+
+    expect(res.statusCode).toBe(200);
+    expect(goldenOf('A')).toBe(goldenOf('B'));
+    expect(confirmed('A')).toEqual(['Patient/B']);
+    expect(confirmed('B')).toEqual(['Patient/A']);
+    expect(confirmed('C')).toEqual([]);
+  });
+});
