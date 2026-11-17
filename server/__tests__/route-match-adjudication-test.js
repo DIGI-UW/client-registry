@@ -226,6 +226,38 @@ describe('resolve-match-issue', () => {
     expect(confirmed('C')).toEqual(['Patient/A']);
   });
 
+  test('flags a conflict found on re-matching a record', async () => {
+    mockStore.A = patient('A', 'G2');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+    mockMatches.auto = () => [patient('X', 'G9')];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).toContain('conflictMatches');
+  });
+
+  test('flags a conflict found on re-matching a record that also has potential matches', async () => {
+    mockStore.A = patient('A', 'G2');
+    mockStore.A.meta = { tag: [{ system: 'http://openclientregistry.org/fhir/matchIssues', code: 'potentialMatches' }] };
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+    mockMatches.auto = () => [patient('X', 'G9')];
+    mockMatches.potential = [patient('Y', 'G8')];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).toEqual(expect.arrayContaining(['potentialMatches', 'conflictMatches']));
+  });
+
   test('does not flag records the reviewer moved to the same new CR ID as conflicting with each other', async () => {
     mockStore.A = patient('A', 'G1');
     mockStore.B = patient('B', 'G1');

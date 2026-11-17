@@ -526,7 +526,7 @@ router.post('/resolve-match-issue', async(req, res) => {
                     resolvePatientResource.resource.meta.tag = [];
                   }
                   let tagExist = resolvePatientResource.resource.meta.tag.find((tag) => {
-                    return tag.system === matchIssuesURI && tag.code === 'potentialMatches';
+                    return tag.system === matchIssuesURI && tag.code === 'conflictMatches';
                   });
                   if(!tagExist) {
                     resolvePatientResource.resource.meta.tag.push({
