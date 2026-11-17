@@ -127,6 +127,39 @@ describe('performMatch across multiple decision rules', () => {
     expect(ids(result.matchedGoldenRecords)).toEqual(['golden-a']);
   });
 
+  test('an earlier rule\'s higher auto match beats a later rule\'s lower one', async () => {
+    setRuleHits(RULES[0], [['auto-c', 7]]);
+    setRuleHits(RULES[1], [['auto-a', 6]]);
+    setFhirSearch('_id=auto-c,auto-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(patient('auto-a', 'golden-a')),
+      include(golden('golden-c', 'auto-c')),
+      include(golden('golden-a', 'auto-a')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-c']);
+    expect(ids(result.FHIRConflictsMatches)).toEqual(['auto-a']);
+    expect(ids(result.matchedGoldenRecords)).toEqual(['golden-c']);
+  });
+
+  test('an earlier rule\'s auto match wins a tie with a later rule\'s', async () => {
+    setRuleHits(RULES[0], [['auto-c', 6]]);
+    setRuleHits(RULES[1], [['auto-a', 6]]);
+    setFhirSearch('_id=auto-c,auto-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(patient('auto-a', 'golden-a')),
+      include(golden('golden-c', 'auto-c')),
+      include(golden('golden-a', 'auto-a')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-c']);
+    expect(ids(result.matchedGoldenRecords)).toEqual(['golden-c']);
+  });
+
   test('potential matches are reported when there is no auto match', async () => {
     setRuleHits(RULES[0], []);
     setRuleHits(RULES[1], [['potential-a', 4]]);
