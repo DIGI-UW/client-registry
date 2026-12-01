@@ -4,7 +4,7 @@ const csv = require('fast-csv');
 const path = require('path');
 const async = require('async');
 const jsoncsv = require('json-csv');
-const moment = require('moment')
+const { format } = require('date-fns');
 const logger = require('../server/lib/winston');
 const fhirWrapper = require('../server/lib/fhir')();
 const config = require('../server/lib/config');
@@ -331,7 +331,7 @@ const uploadResults = (csvFile) => {
               label: 'ID2',
             }
           ];
-          let date = moment().format('Y-MM-DDTHH:mm:ss')
+          let date = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss")
           jsoncsv.buffered(allLinks, {
             fields: fields1
           }, (err, csv) => {

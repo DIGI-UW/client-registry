@@ -1,7 +1,7 @@
 const fs = require('fs');
 const async = require('async');
 const path = require('path');
-const request = require('request');
+const request = require('./httpsPost');
 const uploadResults = require('./uploadResults');
 const logger = require('../server/lib/winston');
 
@@ -15,7 +15,6 @@ const agentOptions = {
     '../server/clientCertificates/openmrs_key.pem'
   ),
   ca: fs.readFileSync('../server/serverCertificates/server_cert.pem'),
-  securityOptions: 'SSL_OP_NO_SSLv3',
 };
 const auth = {
   username: 'openmrs',
