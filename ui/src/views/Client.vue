@@ -501,6 +501,55 @@ export default {
     this.getAuditEvents();
   },
   methods: {
+    // An extension's value as text, whatever its value[x] type, or its nested extensions' values.
+    extensionValue(ext) {
+      if (!ext) return "";
+      if (ext.valueString !== undefined) return ext.valueString;
+      if (ext.valueDate !== undefined) return ext.valueDate;
+      if (ext.valueDateTime !== undefined) return ext.valueDateTime;
+      if (ext.valueBoolean !== undefined) return String(ext.valueBoolean);
+      if (ext.valueInteger !== undefined) return String(ext.valueInteger);
+      if (ext.valueDecimal !== undefined) return String(ext.valueDecimal);
+      if (ext.valueUri !== undefined) return ext.valueUri;
+      if (ext.valueCode !== undefined) return ext.valueCode;
+      if (ext.valueQuantity) {
+        return [ext.valueQuantity.value, ext.valueQuantity.unit].filter((part) => part !== undefined && part !== "").join(" ");
+      }
+      if (ext.valueCodeableConcept) {
+        let cc = ext.valueCodeableConcept;
+        if (cc.text) return cc.text;
+        let coding = (cc.coding || [])[0] || {};
+        return coding.display || coding.code || "";
+      }
+      if (ext.valueReference) {
+        return ext.valueReference.display || ext.valueReference.reference || "";
+      }
+      if (ext.valueAddress) return this.formatAddress(ext.valueAddress);
+      if (ext.valuePeriod) {
+        return [ext.valuePeriod.start, ext.valuePeriod.end].filter(Boolean).join(" - ");
+      }
+      // an extension carrying only nested extensions: summarise their values
+      if (ext.extension) {
+        return ext.extension.map((e) => this.extensionValue(e)).filter(Boolean).join(", ");
+      }
+      return "";
+    },
+    // An address as text, most specific part first, starting with the parts held in its own extensions, such as
+    // OpenMRS's address1 to address3.
+    formatAddress(addr) {
+      if (!addr) return "";
+      let parts = [];
+      for (let outer of addr.extension || []) {
+        for (let inner of outer.extension || []) {
+          if (inner.valueString) parts.push(inner.valueString);
+        }
+      }
+      (addr.line || []).forEach((l) => parts.push(l));
+      [addr.city, addr.district, addr.state, addr.postalCode, addr.country].forEach((p) => {
+        if (p) parts.push(p);
+      });
+      return parts.filter(Boolean).join(", ") || addr.text || "";
+    },
     getPatient() {
       this.breaks = [];
       this.match_items = [];
@@ -534,12 +583,11 @@ export default {
                   let recordId, systemName, name, phone;
                   let clientUserId;
                   if (patient.meta && patient.meta.tag) {
-                    for (let tag of patient.meta.tag) {
-                      if (tag.system === "http://openclientregistry.org/fhir/clientid") {
-                        clientUserId = tag.code;
-                        systemName = tag.display;
-                      }
-                    }
+                    let clientTag = patient.meta.tag.find((tag) => {
+                      return tag.system === "http://openclientregistry.org/fhir/clientid";
+                    });
+                    if (clientTag) clientUserId = clientTag.code;
+                    systemName = this.getSubmittingSystems(patient);
                   }
                   let identifiers = [];
                   if (patient.identifier) {
@@ -631,12 +679,11 @@ export default {
                   let recordId, systemName, name, phone;
                   let clientUserId;
                   if (patient.meta && patient.meta.tag) {
-                    for (let tag of patient.meta.tag) {
-                      if (tag.system === "http://openclientregistry.org/fhir/clientid") {
-                        clientUserId = tag.code;
-                        systemName = tag.display;
-                      }
-                    }
+                    let clientTag = patient.meta.tag.find((tag) => {
+                      return tag.system === "http://openclientregistry.org/fhir/clientid";
+                    });
+                    if (clientTag) clientUserId = clientTag.code;
+                    systemName = this.getSubmittingSystems(patient);
                   }
                   let identifiers = [];
                   if (patient.identifier) {
@@ -663,7 +710,7 @@ export default {
                     for (let id of patient.extension) {
                         extensions.push({
                           name: id.url,
-                          value: ( id.valueString ? id.valueString : id.valueDate )
+                          value: this.extensionValue(id)
                         });
                     }
                   }
