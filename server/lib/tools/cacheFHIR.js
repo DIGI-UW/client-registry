@@ -761,8 +761,9 @@ const fhir2ES = ({
                         if (!value) {
                           value = '';
                         }
+                        // A value found more than once is written once, as esMatching.buildQuery searches for it
                         if(Array.isArray(value)) {
-                          value = value.join(" ");
+                          value = [...new Set(value)].join(" ");
                         }
                         record[fieldLabel] = value;
                       }

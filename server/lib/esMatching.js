@@ -95,7 +95,8 @@ const buildQuery = (sourceResource, decisionRule) => {
       }
       values.push(pathValue);
     }
-    const value = values.join(" ");
+    // A value found more than once is joined once: "X X" matches nothing in the index
+    const value = [...new Set(values)].join(" ");
     if (rule.algorithm === 'phonetic' && decisionRule.matchingType === 'probabilistic') {
       logger.error('Phonetic is not supported for probabilistic matching, use it for deterministic matching only. Aborting matching process');
       return {};

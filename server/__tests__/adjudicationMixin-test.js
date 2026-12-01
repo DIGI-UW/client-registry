@@ -59,6 +59,31 @@ describe('mergeSubmittedPatient', () => {
     expect(merged.meta.tag).toHaveLength(3);
   });
 
+  test('takes each list the source system sends whole, rather than merging it position by position', () => {
+    const merged = adjudicationMixin.mergeSubmittedPatient({
+      ...stored(),
+      identifier: [
+        { system: 'http://example.org/emr', value: 'emr-1' },
+        { system: 'http://example.org/national', value: 'nat-1' },
+        { system: 'http://example.org/biometric', value: 'bio-1' },
+        { system: 'http://example.org/source', value: 'src-1' },
+      ],
+      name: [{ given: ['Old'] }],
+    }, {
+      resourceType: 'Patient',
+      identifier: [
+        { system: 'http://example.org/source', value: 'src-1' },
+        { system: 'http://example.org/biometric', value: 'bio-1' },
+      ],
+    });
+
+    expect(merged.identifier).toEqual([
+      { system: 'http://example.org/source', value: 'src-1' },
+      { system: 'http://example.org/biometric', value: 'bio-1' },
+    ]);
+    expect(merged.name).toEqual([{ given: ['Old'] }]);
+  });
+
   test('keeps stored fields the source system does not send', () => {
     const merged = adjudicationMixin.mergeSubmittedPatient(stored(), { resourceType: 'Patient', birthDate: '1990-01-01' });
 

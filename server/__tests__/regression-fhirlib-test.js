@@ -167,6 +167,18 @@ describe('esMatching.buildQuery', () => {
     expect(filters(query)).toEqual([{ term: { gender: 'male' } }]);
   });
 
+  test('joins a value an expression finds more than once only once', () => {
+    const repeated = {
+      ...PATIENT,
+      identifier: [
+        { system: 'http://clientregistry.org/nationalid', value: 'NID-1' },
+        { system: 'http://clientregistry.org/nationalid', value: 'NID-1' },
+      ],
+    };
+    const nationalid = matchers(buildQuery(repeated, rule)).find(({ field }) => field === 'nationalid');
+    expect(nationalid.value).toBe('NID-1');
+  });
+
   test('uses empty strings when an expression finds nothing', () => {
     const query = buildQuery(BARE, rule);
     expect(matchers(query).map(({ value }) => value)).toEqual(['', '', '', '', '', '']);
@@ -196,6 +208,11 @@ describe('fhir2ES documents', () => {
         patients: 'Patient/p1',
       },
     }]);
+  });
+
+  test('writes a value an element finds more than once only once, as buildQuery searches for it', async () => {
+    await sync({ ...PATIENT, telecom: [{ system: 'phone', value: '111' }, { system: 'phone', value: '111' }] });
+    expect(mockES.documents[0].record.phone).toBe('111');
   });
 
   test('writes empty strings for elements a record does not have', async () => {
