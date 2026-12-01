@@ -1,22 +1,12 @@
 const URI = require('urijs');
-const https = require('https');
 jest.unmock('axios');
-const fs = require('fs');
-const axios = require("axios");
-const { defineFeature, loadFeature } = require( "jest-cucumber" );
+const axios = require('axios');
+const { defineFeature } = require('jest-cucumber');
+const { clientOptions, feature: loadFeature } = require('./support/client');
 
-const feature = loadFeature("../features/addMultiplePatients.feature");
-
-const httpsAgent = new https.Agent({
-  cert: fs.readFileSync('../server/sampleclientcertificates/openmrs_cert.pem'),
-  key: fs.readFileSync('../server/sampleclientcertificates/openmrs_key.pem'),
-  ca: fs.readFileSync('../server/certificates/server_cert.pem'),
-  rejectUnauthorized: false,
-});
+const feature = loadFeature('addMultiplePatients.feature');
 const baseURL = 'https://localhost:3000/fhir';
-const options = {
-  httpsAgent
-};
+const options = clientOptions();
 let response;
 
 defineFeature( feature, test => {
@@ -33,13 +23,15 @@ defineFeature( feature, test => {
       response = await axios(options);
     } );
     then("The added Patient Location and CRID are returned", () => {
-      expect(response.headers.location).toEqual(JSON.stringify([
-        {
-          "response": {
-            "location": "Patient/9dd75a6a-2408-43d0-a577-d38292f4a73f"
-          }
-        }
-      ]));
+      // the second patient carries patient2's OpenMRS identifier, so it updates the existing d55e15fd
+      expect(JSON.parse(response.headers.location)).toEqual([
+        "Patient/3fe45cb4-1a1b-4e3b-a064-0a83df6164f2",
+        "Patient/d55e15fd-d7a6-42b8-89cc-560e3578ef7f",
+      ]);
+      expect(JSON.parse(response.headers.locationcruid)).toEqual([
+        "Patient/9dd75a6a-2408-43d0-a577-d38292f4a73f",
+        "Patient/9dd75a6a-2408-43d0-a577-d38292f4a73f",
+      ]);
     } );
   } );
 } );

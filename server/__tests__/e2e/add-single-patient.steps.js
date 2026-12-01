@@ -1,22 +1,12 @@
 const URI = require('urijs');
-const https = require('https');
 jest.unmock('axios');
-const fs = require('fs');
-const axios = require("axios");
-const { defineFeature, loadFeature } = require( "jest-cucumber" );
+const axios = require('axios');
+const { defineFeature } = require('jest-cucumber');
+const { clientOptions, feature: loadFeature } = require('./support/client');
 
-const feature = loadFeature("../features/addSinglePatient.feature");
-
-const httpsAgent = new https.Agent({
-  cert: fs.readFileSync('../server/sampleclientcertificates/openmrs_cert.pem'),
-  key: fs.readFileSync('../server/sampleclientcertificates/openmrs_key.pem'),
-  ca: fs.readFileSync('../server/certificates/server_cert.pem'),
-  rejectUnauthorized: false,
-});
+const feature = loadFeature('addSinglePatient.feature');
 const baseURL = 'https://localhost:3000/fhir';
-const options = {
-  httpsAgent
-};
+const options = clientOptions();
 let response;
 
 defineFeature( feature, test => {
@@ -33,7 +23,9 @@ defineFeature( feature, test => {
       response = await axios(options);
     } );
     then("The added Patient Location and CRID are returned", () => {
-      expect(response.headers.location).toEqual("Patient/9dd75a6a-2408-43d0-a577-d38292f4a73f");
+      expect(response.headers.location).toEqual("Patient/6f017270-a089-4b23-a667-3f8508412ca0");
+      // matches patient2 (d55e15fd), so it joins that patient's golden record
+      expect(response.headers.locationcruid).toEqual("Patient/9dd75a6a-2408-43d0-a577-d38292f4a73f");
     } );
   } );
 } );

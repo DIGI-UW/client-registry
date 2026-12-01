@@ -150,7 +150,8 @@ module.exports = {
   testPathIgnorePatterns: [
     "resources/",
     "__tests__/e2e/add-invalid-patient.js",
-    "__tests__/e2e/resetTestData.js"
+    "__tests__/e2e/resetTestData.js",
+    "__tests__/e2e/support/"
   ],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files

@@ -23,6 +23,7 @@ const options = {
 axios(options).then((resp) => {
   if (resp.status < 200 || resp.status > 299) {
     logger.error(JSON.stringify(resp, 0, 2));
+    process.exitCode = 1;
   } else {
     const runsLastSync = config.get("sync:lastFHIR2ESSync");
     cacheFHIR.fhir2ES({
@@ -30,11 +31,14 @@ axios(options).then((resp) => {
     }, (err) => {
       if(err) {
         logger.error(err);
+        process.exitCode = 1;
+        return;
       }
+      logger.info('Default patients data added successfully');
     });
-    logger.info('Default patients data added successfully');
   }
 }).catch((err) => {
   logger.error(err);
-  logger.error('Default patients data were not added, some tests may fail');
+  logger.error('Default patients data were not added');
+  process.exitCode = 1;
 });

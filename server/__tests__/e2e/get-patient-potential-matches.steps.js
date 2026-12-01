@@ -1,25 +1,18 @@
 const URI = require('urijs');
-const https = require('https');
 jest.unmock('axios');
-const fs = require('fs');
-const axios = require("axios");
-const { defineFeature, loadFeature } = require( "jest-cucumber" );
+const axios = require('axios');
+const { defineFeature } = require('jest-cucumber');
+const { clientOptions, feature: loadFeature } = require('./support/client');
 
-const feature = loadFeature("../features/getPatientPotentialMatches.feature");
-
-const httpsAgent = new https.Agent({
-  cert: fs.readFileSync('../server/sampleclientcertificates/openmrs_cert.pem'),
-  key: fs.readFileSync('../server/sampleclientcertificates/openmrs_key.pem'),
-  ca: fs.readFileSync('../server/certificates/server_cert.pem'),
-  rejectUnauthorized: false,
-});
+const feature = loadFeature('getPatientPotentialMatches.feature');
 const baseURL = 'https://localhost:3000/match';
-const options = {
-  httpsAgent
-};
+const options = clientOptions();
 let response;
 let potentialMatches = [{
   "id": "04cdafc2-cc7b-435e-bd5b-0ee12a2367b7",
+  "identifier_http://clientregistry.org/openmrs": "patient10",
+  "identifier_http://health.go.ug/cr/nationalid": "228374810",
+  "identifier_http://system1.org": "12310",
   "gender": "male",
   "given": "Mahengenya",
   "family": "Masunga",
@@ -34,6 +27,9 @@ let potentialMatches = [{
   }
 }, {
   "id": "c5c94f59-3c8c-4636-b747-235fbe55f80a",
+  "identifier_http://clientregistry.org/openmrs": "patient11",
+  "identifier_http://health.go.ug/cr/nationalid": "228374810",
+  "identifier_http://system1.org": "12310",
   "gender": "male",
   "given": "Mahengenya",
   "family": "Masunga",
@@ -47,6 +43,7 @@ let potentialMatches = [{
     "patient10": 2
   }
 }];
+
 defineFeature( feature, test => {
   test("Get patient match", ({ given, when, then }) => {
     let patientID;
