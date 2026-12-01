@@ -291,7 +291,7 @@ export default {
         this.users = users.data
       }).catch((err) => {
         this.loadingUsers = false
-        if (err.hasOwnProperty('response')) {
+        if (Object.hasOwn(err, 'response')) {
           console.log(err.response.data.error)
         }
       })

@@ -158,7 +158,7 @@ export default {
           this.$store.state.alert.width = "500px";
           this.$store.state.alert.msg = this.$t('login_failed');
           this.$store.state.alert.type = "error";
-          if (err.hasOwnProperty("response")) {
+          if (Object.hasOwn(err, "response")) {
             throw err;
           }
         });
