@@ -1,5 +1,4 @@
 'use strict';
-/*global process, __dirname*/
 const express = require('express');
 const bodyParser = require('body-parser');
 const prerequisites = require('./prerequisites');
@@ -69,7 +68,7 @@ function appRoutes() {
     } else {
       const tokenArray = req.headers.authorization.split(' ');
       const token = req.headers.authorization = tokenArray[1];
-      jwt.verify(token, config.get('auth:secret'), (err, decoded) => {
+      jwt.verify(token, config.get('auth:secret'), (err) => {
         if (err) {
           logger.warn('Token expired');
           res.set('Access-Control-Allow-Origin', '*');
@@ -133,7 +132,7 @@ function appRoutes() {
     let configsPath;
     try {
       configsPath = JSON.parse(req.body);
-    } catch (err) {
+    } catch {
       configsPath = req.body;
     }
     const env = process.env.NODE_ENV || 'development';
@@ -221,7 +220,7 @@ function start(callback) {
               const runsLastSync = config.get("sync:lastFHIR2ESSync");
               cacheFHIR.fhir2ES({
                 lastSync: runsLastSync
-              }, (err) => {});
+              }, () => {});
             }
           });
           const app = appRoutes();
@@ -239,7 +238,7 @@ function start(callback) {
                     const runsLastSync = config.get("sync:lastFHIR2ESSync");
                     cacheFHIR.fhir2ES({
                       lastSync: runsLastSync
-                    }, (err) => {});
+                    }, () => {});
                   }
                 });
                 config.set('mediator:api:urn', mediatorConfig.urn);
@@ -262,7 +261,7 @@ function start(callback) {
           const runsLastSync = config.get("sync:lastFHIR2ESSync");
           cacheFHIR.fhir2ES({
             lastSync: runsLastSync
-          }, (err) => {});
+          }, () => {});
         }
       });
       callback(server);

@@ -32,7 +32,7 @@ function get( url, config ) {
   console.log('comming here');
   let paramHash = __hashObject( config.params );
   return new Promise( (resolve, reject) => {
-    if ( fhirErrors.hasOwnProperty( url + paramHash ) ) {
+    if ( Object.hasOwn( fhirErrors, url + paramHash ) ) {
       reject( { response: fhirErrors[ url + paramHash ] } );
     } else {
       resolve( { data: fhirResults[ url + paramHash ], status: 200 } );
@@ -40,10 +40,10 @@ function get( url, config ) {
   } );
 }
 
-function put( url, data, config ) {
+function put( url, data ) {
   let objHash = __hashObject( data );
   return new Promise( (resolve, reject) => {
-    if ( fhirErrors.hasOwnProperty( url + objHash ) ) {
+    if ( Object.hasOwn( fhirErrors, url + objHash ) ) {
       reject( { response: fhirErrors[ url + objHash ] } );
     } else {
       resolve( { data: fhirResults[ url + objHash ], status: 200 } );
@@ -51,10 +51,10 @@ function put( url, data, config ) {
   } );
 }
 
-function post( url, data, config ) {
+function post( url, data ) {
   let objHash = __hashObject( data );
   return new Promise( (resolve, reject) => {
-    if ( fhirErrors.hasOwnProperty( url + objHash ) ) {
+    if ( Object.hasOwn( fhirErrors, url + objHash ) ) {
       reject( { response: fhirErrors[ url + objHash ] } );
     } else {
       let response = { ...fhirResults[ url + objHash ] };
@@ -68,7 +68,7 @@ function post( url, data, config ) {
 function remove( url, config ) {
   let paramHash = __hashObject( config.params );
   return new Promise( (resolve, reject) => {
-    if ( fhirErrors.hasOwnProperty( url + paramHash ) ) {
+    if ( Object.hasOwn( fhirErrors, url + paramHash ) ) {
       reject( { response: fhirErrors[ url + paramHash ] } );
     } else {
       resolve( { data: fhirResults[ url + paramHash ], status: 200 } );

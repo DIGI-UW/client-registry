@@ -12,9 +12,9 @@ const logger = require('../winston');
 /**
  * Add a new user
  */
-router.post("/addUser", function (req, res, next) {
+router.post("/addUser", function (req, res) {
   const form = new formidable.IncomingForm();
-  form.parse(req, (err, fields, files) => {
+  form.parse(req, (err, fields) => {
     let url = URI(config.get('fhirServer:baseURL')).segment("Person");
     url.addQuery('username:exact', fields.userName);
     url = url.toString();
@@ -31,7 +31,7 @@ router.post("/addUser", function (req, res, next) {
       if (!isJSON(body)) {
         logger.error(options);
         logger.error(body);
-        logger.error('Non JSON has been returned while getting data for resource ' + resource);
+        logger.error('Non JSON has been returned while getting data for resource Person');
         return res.status(401).json(body);
       }
       body = JSON.parse(body);
@@ -81,9 +81,8 @@ router.post("/addUser", function (req, res, next) {
         }]
       };
 
-      const url = URI(config.get('fhirServer:baseURL')).segment("Person").toString();
-      const options = {
-        url,
+      const createOptions = {
+        url: URI(config.get('fhirServer:baseURL')).segment("Person").toString(),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -94,7 +93,7 @@ router.post("/addUser", function (req, res, next) {
         },
         json: bundle,
       };
-      request.post(options, (err, response, body) => {
+      request.post(createOptions, (err, response, body) => {
         if (err) {
           return res.status(400).json(err);
         }
@@ -106,7 +105,7 @@ router.post("/addUser", function (req, res, next) {
 
 router.post('/editUser', (req, res) => {
   const form = new formidable.IncomingForm();
-  form.parse(req, (err, fields, files) => {
+  form.parse(req, (err, fields) => {
     let url = URI(config.get('fhirServer:baseURL')).segment("Person").segment(fields.id);
     url = url.toString();
 
@@ -174,7 +173,7 @@ router.post('/editUser', (req, res) => {
         },
         json: body
       };
-      request.put(options, (err, resp, body) => {
+      request.put(options, (err) => {
         if (err) {
           return res.status(400).json(err);
         }
@@ -244,7 +243,7 @@ router.get('/getUsers', (req, res) => {
 
 router.post("/changepassword", (req, res) => {
   const form = new formidable.IncomingForm();
-  form.parse(req, (err, fields, files) => {
+  form.parse(req, (err, fields) => {
     let url = URI(config.get('fhirServer:baseURL')).segment("Person");
     url.addQuery('username:exact', fields.username);
     url = url.toString();
@@ -331,7 +330,7 @@ router.post("/changepassword", (req, res) => {
                 },
                 json: user
               };
-              request.put(options, (err, resp, body) => {
+              request.put(options, (err) => {
                 if (err) {
                   return res.status(400).json(err);
                 }
@@ -349,7 +348,7 @@ router.post("/changepassword", (req, res) => {
 /**
  * Check login credentials
  */
-router.post("/authenticate", function (req, res, next) {
+router.post("/authenticate", function (req, res) {
   let url = URI(config.get('fhirServer:baseURL')).segment("Person");
   url.addQuery('username:exact', req.query.username);
   url = url.toString();

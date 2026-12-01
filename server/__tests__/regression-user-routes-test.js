@@ -282,6 +282,14 @@ describe('POST /user/addUser', () => {
     expect(fhirRequests).toHaveLength(1);
   });
 
+  test('non JSON from the username lookup is a 401 with the body and nothing is created', async () => {
+    fhirHandler = () => ({ status: 503, body: 'down', contentType: 'text/plain' });
+    const res = await call('POST', '/user/addUser', urlencoded(fields));
+    expect(res.status).toBe(401);
+    expect(res.json).toBe('down');
+    expect(fhirRequests).toHaveLength(1);
+  });
+
   test('a FHIR error on create is still reported as 201 with the FHIR body', async () => {
     const outcome = { resourceType: 'OperationOutcome', issue: [{ severity: 'error' }] };
     fhirHandler = req => (req.method === 'GET' ? { body: { total: 0 } } : { status: 422, body: outcome });

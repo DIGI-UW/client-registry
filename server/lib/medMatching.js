@@ -1,4 +1,3 @@
-/* eslint-disable promise/param-names */
 const levenshtein = require('fast-levenshtein');
 const dlevenshtein = require('damerau-levenshtein');
 const jaroWankler = require('jaro-winkler');
@@ -35,7 +34,7 @@ module.exports = () => ({
         matches.entry = matches.entry.concat(matched.entry);
         if (targetResources.link) {
           let next = targetResources.link && targetResources.link.find(link => link.relation === 'next');
-          const url = next.url
+          const url = next.url;
           targetResources = [];
           this.performMatch({
             sourceResource,
@@ -487,7 +486,7 @@ module.exports = () => ({
     return false;
   },
 
-  identifiersMatcher(identifiers1, identifiers2) {
+  identifiersMatcher() {
 
   }
 });

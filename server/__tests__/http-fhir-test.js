@@ -322,6 +322,11 @@ describe('$meta-delete', () => {
     expect(req.body).toEqual(params);
   });
 
+  test('a network error rejects', async () => {
+    config.set('fhirServer:baseURL', `${await closedPortUrl()}/fhir`);
+    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' })).rejects.toBeUndefined();
+  });
+
   // Suspected bug: the status check (< 200 && > 299) can never be true, so failures still resolve.
   test('a non-2xx response still resolves', async () => {
     srv.reply = () => ({ status: 500, body: {} });

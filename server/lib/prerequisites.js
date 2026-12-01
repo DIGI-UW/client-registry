@@ -320,7 +320,7 @@ const loadESScripts = (callback) => {
     },
     json: jaroWinkler
   };
-  request.post(options, (err, res, body) => {
+  request.post(options, (err) => {
     if (err) {
       logger.error('An error has occured while adding probabilistic jaro winkler script for elasticsearch');
       return callback(err);

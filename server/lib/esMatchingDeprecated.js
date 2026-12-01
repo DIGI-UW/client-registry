@@ -24,7 +24,7 @@ const refreshIndex = (callback) => {
       password: config.get('elastic.password'),
     }
   };
-  request.post(options, (err, res, body) => {
+  request.post(options, (err) => {
     if (err) {
       logger.error('Error Occured');
       logger.error(err);

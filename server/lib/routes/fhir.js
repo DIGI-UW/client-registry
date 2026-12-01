@@ -264,15 +264,15 @@ router.post('/', (req, res) => {
     }
     res.setHeader('Location', JSON.stringify(results.patients.responseHeaders.patientID));
     res.setHeader('LocationCRUID', JSON.stringify(results.patients.responseHeaders.CRUID));
-    let type = resource.type + "-response"
+    let type = resource.type + "-response";
     if(!resource.type) {
-      type = "batch-response"
+      type = "batch-response";
     }
     let responseBundle = {
       resourceType: "Bundle",
       type,
       entry: filteredResponseBundle
-    }
+    };
     res.status(code).json(responseBundle);
 
     const auditBundle = matchMixin.createAddPatientAudEvent(results.patients.operationSummary, req);

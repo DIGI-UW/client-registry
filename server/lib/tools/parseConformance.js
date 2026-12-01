@@ -103,7 +103,7 @@ var ParseConformance = (function () {
                 elementId = elementId.substring(structureDefinition.type.length + 1);
                 if (!element.max) {
                     //throw 'Expected all base resource elements to have a max value';
-                    element.max = 1
+                    element.max = 1;
                 }
                 if (!elementId || elementId.indexOf('.') > 0 || !element.type || element.max === "0") {
                     continue;
@@ -126,7 +126,7 @@ var ParseConformance = (function () {
                     }
                 }
                 else if (element.type.length === 1) {
-                    var newProperty = {
+                    newProperty = {
                         _name: elementId,
                         _type: element.type[0].code || 'string',
                         _multiple: element.max !== '1',
@@ -142,13 +142,13 @@ var ParseConformance = (function () {
                       //let ext = element.type[0].profile[0].substring( element.type[0].profile[0].lastIndexOf( '/' )+1 )
                       //console.log( ext )
                       if ( element.type[0].profile ) {
-                        newProperty._profile = element.type[0].profile[0]
+                        newProperty._profile = element.type[0].profile[0];
 
-                        let extension = newProperty._profile.substring( newProperty._profile.lastIndexOf('/')+1 )
+                        let extension = newProperty._profile.substring( newProperty._profile.lastIndexOf('/')+1 );
                         //console.log( this.parsedStructureDefinitions[extension] )
-                        newProperty._properties = this.parsedStructureDefinitions[extension]._properties
+                        newProperty._properties = this.parsedStructureDefinitions[extension]._properties;
                       } else {
-                        newProperty._properties = []
+                        newProperty._properties = [];
                         this.populateExtension(parsedStructureDefinition, structureDefinition.snapshot.element[x].id, structureDefinition);
                       }
                       //newProperty.orig = element
@@ -156,7 +156,7 @@ var ParseConformance = (function () {
                 }
                 else {
                     var isReference = true;
-                    for (var y in element.type) {
+                    for (y in element.type) {
                         if (element.type[y].code !== 'Reference') {
                             isReference = false;
                             break;
@@ -254,7 +254,7 @@ var ParseConformance = (function () {
                 }
                 if (include.concept) {
                     var systemUri_1 = include.system || '';
-                    var foundSystem = _.find(newValueSet.systems, function (nextSystem) {
+                    foundSystem = _.find(newValueSet.systems, function (nextSystem) {
                         return nextSystem.uri === systemUri_1;
                     });
                     if (!foundSystem) {
@@ -264,7 +264,7 @@ var ParseConformance = (function () {
                         };
                         newValueSet.systems.push(foundSystem);
                     }
-                    var codes = _.map(include.concept, function (concept) {
+                    codes = _.map(include.concept, function (concept) {
                         return {
                             code: concept.code,
                             display: concept.display
@@ -274,7 +274,7 @@ var ParseConformance = (function () {
                 }
             };
             var this_1 = this;
-            for (var i = 0; i < valueSet.compose.include.length; i++) {
+            for (i = 0; i < valueSet.compose.include.length; i++) {
                 _loop_2(i);
             }
         }
@@ -348,7 +348,7 @@ var ParseConformance = (function () {
                     }
                 }
                 else if (backboneElement.type.length == 1) {
-                    var newProperty = {
+                    newProperty = {
                         _name: backboneElementId.substring(backboneElementId.lastIndexOf('.') + 1),
                         _type: backboneElement.type[0].code,
                         _multiple: backboneElement.max !== '1',
@@ -372,7 +372,7 @@ var ParseConformance = (function () {
                     if (!isReference) {
                         throw 'Did not find a reference... not sure what to do';
                     }
-                    var newProperty = {
+                    newProperty = {
                         _name: backboneElementId.substring(backboneElementId.lastIndexOf('.') + 1),
                         _type: 'Reference',
                         _multiple: backboneElement.max !== '1',
@@ -444,7 +444,7 @@ var ParseConformance = (function () {
                     }
                 }
                 else if (backboneElement.type.length == 1) {
-                    var newProperty = {
+                    newProperty = {
                         _name: backboneElementId.substring(backboneElementId.lastIndexOf('.') + 1),
                         _type: backboneElement.type[0].code,
                         _multiple: backboneElement.max !== '1',
@@ -469,7 +469,7 @@ var ParseConformance = (function () {
                     if (!isReference) {
                         throw 'Did not find a reference... not sure what to do';
                     }
-                    var newProperty = {
+                    newProperty = {
                         _name: backboneElementId.substring(backboneElementId.lastIndexOf('.') + 1),
                         _type: 'Reference',
                         _multiple: backboneElement.max !== '1',

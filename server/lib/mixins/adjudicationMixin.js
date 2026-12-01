@@ -218,7 +218,7 @@ const applyReviewConfirmations = (resolves, resources, resolvingFrom) => {
     }
     for (const partnerRef of getConfirmedMatches(resources[resolve.id])) {
       const partnerId = partnerRef.split('/')[1];
-      if (goldenOf.hasOwnProperty(partnerId)) {
+      if (Object.hasOwn(goldenOf, partnerId)) {
         continue;
       }
       const partner = resources[partnerId];

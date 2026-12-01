@@ -59,7 +59,7 @@ function deleteOldLogs() {
         let removeKeptIndex = -1;
         for(let index in keep) {
           let keptDate = keep[index].replace(logPrefix, '');
-          keptDate = keep[index].split('.log')[0];
+          keptDate = keptDate.split('.log')[0];
           if(moment(keptDate, logDatePattern) < moment(removeKept, logDatePattern)) {
             removeKept = keptDate;
             removeKeptIndex = index;

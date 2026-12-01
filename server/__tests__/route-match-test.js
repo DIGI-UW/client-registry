@@ -1,6 +1,5 @@
 jest.mock('request');
 jest.mock('axios');
-const fs = require('fs');
 const URI = require('urijs');
 const config = require('../lib/config');
 const FHIR_BASE_URL = URI(config.get('fhirServer:baseURL')).toString();

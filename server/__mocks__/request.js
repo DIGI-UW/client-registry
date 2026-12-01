@@ -34,7 +34,7 @@ function get( options, callback ) {
   if(options.json) {
     objHash = __hashObject( options.json );
   }
-  if ( fhirErrors.hasOwnProperty( url + objHash ) ) {
+  if ( Object.hasOwn( fhirErrors, url + objHash ) ) {
     callback( fhirErrors[ url + objHash  ] );
   } else {
     callback( null, { statusCode: 200 }, fhirResults[url+objHash] );
@@ -44,7 +44,7 @@ function get( options, callback ) {
 function put( options, callback ) {
   let url = decodeURIComponent(options.url);
   let objHash = __hashObject( options.json );
-  if ( fhirErrors.hasOwnProperty( url + objHash ) ) {
+  if ( Object.hasOwn( fhirErrors, url + objHash ) ) {
     callback( fhirErrors[ url + objHash ] );
   } else {
     callback( null, { statusCode: 200 }, fhirResults[ url + objHash ] );
@@ -54,7 +54,7 @@ function put( options, callback ) {
 function post( options, callback ) {
   let url = decodeURIComponent(options.url);
   let objHash = __hashObject( options.json );
-  if ( fhirErrors.hasOwnProperty( url + objHash ) ) {
+  if ( Object.hasOwn( fhirErrors, url + objHash ) ) {
     callback( fhirErrors[ url + objHash ] );
   } else {
     let response = { ...fhirResults[ url + objHash ] };
@@ -66,7 +66,7 @@ function post( options, callback ) {
 function remove( options, callback ) {
   let url = decodeURIComponent(options.url);
   let paramHash = __hashObject( null );
-  if ( fhirErrors.hasOwnProperty( url + paramHash ) ) {
+  if ( Object.hasOwn( fhirErrors, url + paramHash ) ) {
     callback( fhirErrors[ url + paramHash ] );
   } else {
     callback( null, { statusCode: 200 }, fhirResults[ url + paramHash ] );

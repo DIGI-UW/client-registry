@@ -1,5 +1,4 @@
 'use strict';
-/*global __dirname */
 const express = require("express");
 const router = express.Router();
 const async = require('async');
@@ -174,7 +173,6 @@ router.get('/getCSVReport/:id', (req, res) => {
         row.getCell(2).alignment = { vertical: 'middle', horizontal: 'left' };
         row.commit();
 
-        row = summarySheet.getRow(2);
         summarySheet.addTable({
           name: 'MyTable',
           ref: 'A4',

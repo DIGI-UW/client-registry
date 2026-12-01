@@ -232,6 +232,34 @@ test('a structure definition without a snapshot stops the sync with true', async
   expect(srv.requests.filter(r => r.path.startsWith('/es'))).toHaveLength(0);
 });
 
+test('a report element whose label has two data types is logged and skipped', async () => {
+  const twoTypes = { url: ELEMENT, extension: [{ url: 'label', valueString: 'g', valueCode: 'g' }, { url: 'name', valueString: 'gender' }] };
+  const relationship = JSON.parse(JSON.stringify(RELATIONSHIP));
+  relationship.extension[0].extension.push(twoTypes);
+  srv.reply = req => (req.path === '/fhir/Basic/patientreport' ? { body: relationship } : defaultReply(req));
+  expect(await sync({ patientsBundle: bundleOf({ resource: patient('p1', ['A']) }) })).toEqual([]);
+  const mapping = srv.requests.find(r => r.path === '/es/patients/_mapping');
+  expect(Object.keys(mapping.body.properties)).toEqual(['patients', 'gender', 'given']);
+});
+
+test('a linked report element without a label is logged and skipped', async () => {
+  const relationship = JSON.parse(JSON.stringify(RELATIONSHIP));
+  relationship.extension.push({
+    url: 'http://ihris.org/fhir/StructureDefinition/iHRISReportLink',
+    extension: [
+      { url: 'name', valueString: 'linked' },
+      { url: 'resource', valueString: 'Patient' },
+      { url: 'linkElement', valueString: 'Patient.link.other.reference' },
+      { url: 'linkTo', valueString: 'patients' },
+      { url: ELEMENT, extension: [{ url: 'name', valueString: 'gender' }] },
+    ],
+  });
+  srv.reply = req => (req.path === '/fhir/Basic/patientreport' ? { body: relationship } : defaultReply(req));
+  expect(await sync({ patientsBundle: bundleOf({ resource: patient('p1', ['A']) }) })).toEqual([]);
+  const mapping = srv.requests.find(r => r.path === '/es/patients/_mapping');
+  expect(Object.keys(mapping.body.properties)).toEqual(['patients', 'linked', 'gender', 'given']);
+});
+
 test('an error thrown by the caller after indexing reaches the caller once, not the indexing error handler', async () => {
   // Records what the promise built on each ES document request rejects with, which also keeps the caller's
   // error from becoming an unhandled rejection.

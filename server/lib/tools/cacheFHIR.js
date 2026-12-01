@@ -8,7 +8,6 @@ const fhirWrapper = require('../fhir')();
 const structureDefinition = require('./structureDefinition');
 const config = require('../config');
 const logger = require('../winston');
-const slashes = require('slashes');
 
 const fhirToEsDataType = {
   valueString: 'text',
@@ -124,7 +123,7 @@ const getImmediateLinks = (orderedResources, links, callback) => {
   const promises = [];
   for (let link of links) {
     promises.push(
-      new Promise((resolve, reject) => {
+      new Promise((resolve) => {
         link = flattenComplex(link.extension);
         const parentOrdered = orderedResources.find(orderedResource => {
           return orderedResource.name === link.linkTo;
@@ -176,7 +175,7 @@ const getFields = (links, reportDetails) => {
         return det.url === 'label';
       });
       if (!label) {
-        logger.error('No label found for ' + detail);
+        logger.error('No label found for ' + JSON.stringify(element));
         continue;
       }
       populateField(label);
@@ -191,7 +190,7 @@ const getFields = (links, reportDetails) => {
     if (keys.length !== 1) {
       logger.error(
         'Something is wrong with the report relationship, cant determine data type for ' +
-        JSON.stringify(field, 0, 2)
+        JSON.stringify(label, 0, 2)
       );
       return;
     }
@@ -205,21 +204,6 @@ const getFields = (links, reportDetails) => {
       type: esDataType,
     });
   }
-};
-
-const addSlashes = value => {
-  if (typeof value === 'object') {
-    for (const index in value) {
-      if (typeof value[index] === 'object') {
-        addSlashes(value[index]);
-      } else {
-        value[index] = slashes.add(value[index]);
-      }
-    }
-  } else {
-    value = slashes.add(value);
-  }
-  return value;
 };
 
 const updateESCompilationsRate = callback => {
