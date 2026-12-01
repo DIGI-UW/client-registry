@@ -48,10 +48,12 @@ const updateConfigFile = (path, newValue, callback) => {
   const configData = require(configFile);
   setNestedKey(configData, path, newValue, () => {
     fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
+      // The config file can be read-only, e.g. a Docker Swarm config; the in-memory config is still updated
       if (err) {
-        throw err;
+        logger.warn('Could not write the config file, so the change only lasts until restart: ' + err.message);
+      } else {
+        logger.info('Done updating config file');
       }
-      logger.info('Done updating config file');
       return callback();
     });
   });

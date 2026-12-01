@@ -24,6 +24,11 @@ router.get("/CodeSystem/\\$lookup", (req, res) => {
   } );
 } );
 
+const operationOutcome = (code, diagnostics) => ({
+  resourceType: 'OperationOutcome',
+  issue: [{ severity: 'error', code, diagnostics }],
+});
+
 router.get('/:resource?/:id?', (req, res) => {
   logger.info(`Received a request to get data for resource ${req.params.resource}`);
   const id = req.params.id;
@@ -188,6 +193,10 @@ router.post('/', (req, res) => {
       }
     });
   }
+  // Requests without a resource, such as DELETEs, would bypass matching, so they aren't accepted
+  if (resource.entry.some((entry) => !entry.resource)) {
+    return res.status(400).json(operationOutcome('not-supported', 'Every bundle entry needs a resource; requests without one, such as DELETEs, are not supported'));
+  }
   let patients = resource.entry.filter((entry) => {
     return entry.resource && entry.resource.resourceType === "Patient";
   });
@@ -202,7 +211,7 @@ router.post('/', (req, res) => {
   async.parallel({
     otherResources: (callback) => {
       if(otherResources.entry.length === 0) {
-        return callback(null, {});
+        return callback(null, {code: 200});
       }
       fhirWrapper.create(otherResources, (code, err, response, body) => {
         return callback(null, {code, err, response, body});
@@ -236,6 +245,15 @@ router.post('/', (req, res) => {
       });
     }
   }, (err, results) => {
+    // Without Patients nothing was matched, so the FHIR server's response is the whole answer
+    if (patients.length === 0) {
+      const { code, err, body } = results.otherResources;
+      // The FHIR wrapper rejects some bundles itself, with no response from the FHIR server to pass on
+      if (body === undefined && err) {
+        return res.status(code).json(operationOutcome('invalid', err.message));
+      }
+      return res.status(code).send(body);
+    }
     let code;
     if(results.patients.code > results.otherResources.code) {
       code = results.patients.code;
@@ -310,6 +328,23 @@ router.post('/:resourceType', (req, res) => {
 router.put('/:resourceType/:id', (req, res) => {
   saveResource(req, res);
 });
+
+/**
+ * Adds the golden record id (CRUID) to a saved Patient as a meta.tag. It is also in the LocationCRUID header, but
+ * FHIR clients that only parse the returned resource can't read that.
+ */
+function tagCruid(resource, responseHeaders) {
+  if (!responseHeaders.CRUID || !responseHeaders.CRUID[0]) {
+    return;
+  }
+  const system = 'http://openclientregistry.org/fhir/cruid';
+  resource.meta.tag = (resource.meta.tag || []).filter((tag) => tag.system !== system);
+  resource.meta.tag.push({
+    system,
+    code: responseHeaders.CRUID[0].split('/').pop(),
+    display: 'Client Registry Unique ID (golden record)'
+  });
+}
 
 function saveResource(req, res) {
   let resource = req.body;
@@ -395,13 +430,20 @@ function saveResource(req, res) {
           }
         }
         if (error) {
-          res.status(500).json(filteredResponseBundle);
+          res.status(500).json({
+            resourceType: "OperationOutcome",
+            issue: [{
+              severity: "error",
+              code: "processing",
+              diagnostics: "Error adding patient to the client registry"
+            }]
+          });
         } else {
           let response = filteredResponseBundle.find((bnd) => {
             return bnd.response.location.startsWith(responseHeaders.patientID[0]);
           })?.response;
           let status = response.status.split(" ")[0];
-          resource.id = responseHeaders.patientID[0];
+          resource.id = responseHeaders.patientID[0].split('/').pop();
           if(!resource.meta) {
             resource.meta = {};
           }
@@ -412,6 +454,7 @@ function saveResource(req, res) {
           }
           res.setHeader('Location', responseHeaders.patientID[0]);
           res.setHeader('LocationCRUID', responseHeaders.CRUID[0]);
+          tagCruid(resource, responseHeaders);
           res.status(status).json(resource);
         }
 
