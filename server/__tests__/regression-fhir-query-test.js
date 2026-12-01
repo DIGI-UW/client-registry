@@ -4,7 +4,6 @@
  * server requests, using a real in-process FHIR stub so the outgoing URLs are observed exactly.
  */
 jest.unmock('axios');
-jest.unmock('request');
 jest.mock('../lib/winston', () => ({
   info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn(),
 }));

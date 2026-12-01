@@ -1,4 +1,4 @@
-jest.mock('request');
+jest.mock('../lib/modules/httpRequest');
 jest.mock('axios');
 const URI = require('urijs');
 const config = require('../lib/config');
@@ -16,7 +16,7 @@ const express = require('express');
 const app = express();
 app.use(express.json());
 
-const request = require('request');
+const request = require('../lib/modules/httpRequest');
 const axios = require("axios");
 
 app.use("/", route);

@@ -4,7 +4,7 @@ const async = require('async');
 const uuid4 = require('uuid/v4');
 const uuid5 = require('uuid/v5');
 const _ = require('lodash');
-const moment = require('moment');
+const { format } = require('date-fns');
 const NodeCache = require( "node-cache" );
 const crCache = new NodeCache();
 const lodash = require('lodash');
@@ -169,7 +169,7 @@ function createCSVUploadAudEvent(operSummary, auditBundle, req) {
                 display: 'CSV Upload'
               }]
             },
-            recorded: moment().format("YYYY-MM-DDThh:mm:ss.SSSZ"),
+            recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
             agent: [{
               requestor: true,
               network: {
@@ -394,7 +394,7 @@ function createAddPatientAudEvent(operationSummary, req) {
         code: operSummary.action,
       }],
       action,
-      recorded: moment().format("YYYY-MM-DDThh:mm:ss.SSSZ"),
+      recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
       agent: [{
         requestor: true,
         network: {
@@ -880,7 +880,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
                       resourceType: 'Provenance',
                       id: uuid4(),
                       target: patientHistory,
-                      recorded: moment().format('YYYY-MM-DDThh:mm:ss.SSSZ'),
+                      recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
                       agent: [
                         {
                           type: {
@@ -1114,7 +1114,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
       if (!newPatient.resource.meta.tag) {
         newPatient.resource.meta.tag = [];
       }
-      newPatient.resource.meta.lastUpdated = moment().format('YYYY-MM-DDTHH:mm:ss.SSSZ');
+      newPatient.resource.meta.lastUpdated = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx");
       newPatient.resource.meta.tag.push({
         system: URI(config.get("systems:CRBaseURI")).segment('clientid').toString(),
         code: clientID,
@@ -1347,7 +1347,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
                     target: [{
                       reference: patientHistory
                     }],
-                    recorded: moment().format('YYYY-MM-DDThh:mm:ss.SSSZ'),
+                    recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
                     agent: [
                       {
                         type: {
@@ -1526,7 +1526,7 @@ const processCSVTag = (patient) => {
             }],
             text: 'CSV Upload'
           },
-          date: moment().format("YYYY-MM-DDThh:mm:ss.SSSZ"),
+          date: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
           description: csvTag.display,
           content: [
             {

@@ -1,5 +1,5 @@
 const config = require('../config');
-const request = require('request');
+const request = require('../modules/httpRequest');
 const URI = require('urijs');
 const async = require('async');
 const ParseConformance = require('./parseConformance').ParseConformance;

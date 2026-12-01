@@ -1,11 +1,13 @@
 const winston = require('winston');
-const moment = require('moment');
+const { isBefore, parse } = require('date-fns');
 require('winston-daily-rotate-file');
 const fs = require('fs');
 const logDir = '/var/log';
 const logPrefix = 'openclientregistry-';
 const maxLogFiles = 10;
 const logDatePattern = 'YYYY-MM-DD-HH';
+// logDatePattern in date-fns tokens, for reading the dates back out of log file names.
+const logFileDateFormat = 'yyyy-MM-dd-HH';
 let transports = [ new winston.transports.Console() ];
 if ( process.env.NODE_ENV !== "test" ) {
   let transport = new winston.transports.DailyRotateFile({
@@ -60,7 +62,7 @@ function deleteOldLogs() {
         for(let index in keep) {
           let keptDate = keep[index].replace(logPrefix, '');
           keptDate = keptDate.split('.log')[0];
-          if(moment(keptDate, logDatePattern) < moment(removeKept, logDatePattern)) {
+          if(isBefore(parse(keptDate, logFileDateFormat, new Date()), parse(removeKept, logFileDateFormat, new Date()))) {
             removeKept = keptDate;
             removeKeptIndex = index;
           }

@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/prerequisites.js (loading FHIR resources and ES setup) against a real server.
 jest.unmock('axios');
-jest.unmock('request');
 // init() finishes by persisting app:installed to the config file; keep the real file untouched.
 jest.mock('../lib/mixins/generalMixin', () => ({
   ...jest.requireActual('../lib/mixins/generalMixin'),

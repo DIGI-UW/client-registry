@@ -17,7 +17,7 @@ jest.mock('../lib/winston', () => ({
 jest.mock('../lib/modules/cronjobs', () => ({}));
 jest.mock('../lib/prerequisites', () => ({ init: jest.fn() }));
 jest.mock('../lib/tools/cacheFHIR', () => ({ fhir2ES: jest.fn() }));
-jest.mock('request');
+jest.mock('../lib/modules/httpRequest');
 
 const fs = require('fs');
 const https = require('https');
@@ -71,7 +71,7 @@ function startApp(nodeEnv = 'test') {
   let app;
   jest.isolateModules(() => {
     app = require('../lib/app');
-    requestMock = require('request');
+    requestMock = require('../lib/modules/httpRequest');
     appConfig = require('../lib/config');
     loggerMock = require('../lib/winston');
   });

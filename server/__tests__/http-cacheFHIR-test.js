@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/tools/cacheFHIR.js (FHIR to Elasticsearch sync) against a real server.
 jest.unmock('axios');
-jest.unmock('request');
 // A full sync persists sync:lastFHIR2ESSync to the config file; keep the real file untouched.
 jest.mock('../lib/mixins/generalMixin', () => ({
   ...jest.requireActual('../lib/mixins/generalMixin'),

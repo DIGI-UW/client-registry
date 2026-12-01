@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/esMatching.js (request to ES and FHIR, axios to ES) against a real server.
 jest.unmock('axios');
-jest.unmock('request');
 
 const http = require('http');
 const config = require('../lib/config');

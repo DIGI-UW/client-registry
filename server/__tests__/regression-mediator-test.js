@@ -1,8 +1,8 @@
 'use strict';
 /**
- * Pins how lib/app.js uses openhim-mediator-utils when mediator:register is set: which functions are
- * called, with which arguments, and what happens to the config afterwards. The library is mocked; only
- * our call contract matters across its upgrade.
+ * Pins how lib/app.js uses lib/modules/openhim when mediator:register is set: which functions are
+ * called, with which arguments, and what happens to the config afterwards. The module is mocked; only
+ * our call contract matters here; lib/modules/openhim has its own tests.
  *
  * Mediator mode writes config/tmpConfig.json; it is removed afterwards unless it already existed.
  * Under jest `module.parent` is null, so requiring app.js also runs its own start(); loadApp absorbs that
@@ -17,7 +17,7 @@ jest.mock('../lib/winston', () => ({
 jest.mock('../lib/modules/cronjobs', () => ({}));
 jest.mock('../lib/prerequisites', () => ({ init: jest.fn() }));
 jest.mock('../lib/tools/cacheFHIR', () => ({ fhir2ES: jest.fn() }));
-jest.mock('openhim-mediator-utils', () => ({
+jest.mock('../lib/modules/openhim', () => ({
   registerMediator: jest.fn(),
   fetchConfig: jest.fn(),
   activateHeartbeat: jest.fn(),
@@ -72,7 +72,7 @@ function loadApp(env) {
     return srv;
   });
   jest.isolateModules(() => {
-    loaded.medUtils = require('openhim-mediator-utils');
+    loaded.medUtils = require('../lib/modules/openhim');
     loaded.prerequisites = require('../lib/prerequisites');
     loaded.cacheFHIR = require('../lib/tools/cacheFHIR');
     loaded.app = require('../lib/app');

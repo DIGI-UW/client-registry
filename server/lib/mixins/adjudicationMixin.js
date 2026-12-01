@@ -12,7 +12,7 @@
  */
 const _ = require('lodash');
 const URI = require('urijs');
-const moment = require('moment');
+const { format } = require('date-fns');
 const config = require('../config');
 
 const DEFAULT_CR_BASE_URI = 'http://openclientregistry.org/fhir';
@@ -279,7 +279,7 @@ const flagForReview = (resource, { reason, record, from, to }) => {
     if (to) {
       fields.push({ url: 'to', valueReference: { reference: to } });
     }
-    fields.push({ url: 'date', valueDateTime: moment().format('YYYY-MM-DDTHH:mm:ssZ') });
+    fields.push({ url: 'date', valueDateTime: format(new Date(), "yyyy-MM-dd'T'HH:mm:ssxxx") });
     resource.extension.push({ url: flagReasonURI(), extension: fields });
     changed = true;
   }
