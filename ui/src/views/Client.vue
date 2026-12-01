@@ -199,13 +199,13 @@
                     <template v-if="event.type === 'unBreak'">
                       {{  $t('revert_break') }}
                     </template>
-                    {{  $t('event') }} {{ event.recorded | moment('Do MMM YYYY h:mm:ss a') }}</v-expansion-panel-header>
+                    {{  $t('event') }} {{ event.recorded | formatDate('do MMM yyyy h:mm:ss aaa') }}</v-expansion-panel-header>
                   <v-expansion-panel-content>
                     <template v-if="event.type !== 'submittedResource'">
                       {{  $t('user') }}: {{ event.username }} <br>
                     </template>
                     Operation: <b>{{ event.operation }}</b> <br>
-                    {{  $t('operation_time') }} {{ event.recorded | moment('Do MMM YYYY h:mm:ss a') }} <br>
+                    {{  $t('operation_time') }} {{ event.recorded | formatDate('do MMM yyyy h:mm:ss aaa') }} <br>
                     {{  $t('patient_status') }} :
                     <template v-if="event.outcomeCode === '0'">
                       <v-chip
@@ -446,7 +446,7 @@ export default {
       matchRule: [],
       auditEvent: [],
       systems: {},
-      primary_systems: [process.env.VUE_APP_SYSTEM_OPENMRS],
+      primary_systems: [import.meta.env.VUE_APP_SYSTEM_OPENMRS],
       match_count: 0,
       uid: "",
       breaks: [],
@@ -519,7 +519,7 @@ export default {
           let brokenList = [];
           if (resource.extension) {
             for (let ext of resource.extension) {
-              if (ext.url === process.env.VUE_APP_BROKEN_MATCH_URL) {
+              if (ext.url === import.meta.env.VUE_APP_BROKEN_MATCH_URL) {
                 brokenList.push(ext.valueReference.reference.split("/").pop());
               }
             }
@@ -621,7 +621,7 @@ export default {
                 if (
                   patient.meta.tag &&
                   patient.meta.tag.find(
-                    tag => tag.code === process.env.VUE_APP_CRUID_TAG
+                    tag => tag.code === import.meta.env.VUE_APP_CRUID_TAG
                   ) !== undefined
                 ) {
                   this.uid = patient.id;

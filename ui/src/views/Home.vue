@@ -44,7 +44,7 @@
 
 <script>
 import { generalMixin } from "@/mixins/generalMixin";
-import searchTerm from "../components/search-term"
+import searchTerm from "../components/search-term.vue"
 
 export const headersNames = {
   givenName: 'Given Names(s)',
@@ -252,7 +252,7 @@ export default {
                 name = {};
               }
               let nin = entry.resource.identifier.find(
-                id => id.system === process.env.VUE_APP_SYSTEM_NIN
+                id => id.system === import.meta.env.VUE_APP_SYSTEM_NIN
               );
               if (!nin) {
                 nin = {};

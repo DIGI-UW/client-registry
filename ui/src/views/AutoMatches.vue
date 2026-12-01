@@ -37,7 +37,7 @@
         <span class="text-uppercase">{{ getClientDisplayName(item.source) }}</span>
       </template>
       <template v-slot:item.date="{ item }">
-        {{ item.date | moment("MMMM DD YYYY HH:mm:ssZ") }}
+        {{ item.date | formatDate("MMMM dd yyyy HH:mm:ssxxx") }}
       </template>
     </v-data-table>
   </v-card>

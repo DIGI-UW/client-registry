@@ -2,28 +2,28 @@
 
 ## Project setup
 ```
-npm install
+pnpm install
 ```
 
 ### Compiles and hot-reloads for development
 ```
-npm run serve
+pnpm dev
 ```
 
 ### Compiles and minifies for production
 ```
-npm run build
+pnpm build
 ```
 
 ### Run your unit tests
 ```
-npm run test:unit
+pnpm test:unit
 ```
 
-### Lints and fixes files
+### Lints files
 ```
-npm run lint
+pnpm lint
 ```
 
 ### Customize configuration
-See [Configuration Reference](https://cli.vuejs.org/config/).
+See [Configuring Vite](https://vite.dev/config/).

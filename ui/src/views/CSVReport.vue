@@ -16,7 +16,7 @@
       class="elevation-1"
       >
       <template v-slot:item.date="{ item }">
-        {{ item.date | moment("MMMM DD YYYY HH:mm:ssZ") }}
+        {{ item.date | formatDate("MMMM dd yyyy HH:mm:ssxxx") }}
       </template>
       <template v-slot:item.reports="{ item }">
         <v-card-title small>
