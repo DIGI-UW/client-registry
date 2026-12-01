@@ -179,6 +179,18 @@ describe('esMatching.buildQuery', () => {
     expect(nationalid.value).toBe('NID-1');
   });
 
+  test('adds the query score to the decision rule score unless matching:boostMode says otherwise', () => {
+    const boostMode = config.get('matching:boostMode');
+    try {
+      config.set('matching:boostMode', '');
+      expect(buildQuery(PATIENT, rule).query.function_score.boost_mode).toBe('sum');
+      config.set('matching:boostMode', 'replace');
+      expect(buildQuery(PATIENT, rule).query.function_score.boost_mode).toBe('replace');
+    } finally {
+      config.set('matching:boostMode', boostMode);
+    }
+  });
+
   test('uses empty strings when an expression finds nothing', () => {
     const query = buildQuery(BARE, rule);
     expect(matchers(query).map(({ value }) => value)).toEqual(['', '', '', '', '', '']);

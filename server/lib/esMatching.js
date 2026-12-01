@@ -41,7 +41,8 @@ const buildQuery = (sourceResource, decisionRule) => {
     query: {
       bool: {}
     },
-    boost_mode: "sum",
+    // See matching.boostMode in the config templates
+    boost_mode: config.get('matching:boostMode') || "sum",
     functions: [],
     min_score: decisionRule.potentialMatchThreshold
   };
