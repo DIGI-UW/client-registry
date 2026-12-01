@@ -38,6 +38,7 @@ const ORIGINAL_ENV = { ...process.env };
 let port;
 let requestMock;
 let appConfig;
+let loggerMock;
 let servers = [];
 
 function restoreEnv() {
@@ -72,6 +73,7 @@ function startApp(nodeEnv = 'test') {
     app = require('../lib/app');
     requestMock = require('request');
     appConfig = require('../lib/config');
+    loggerMock = require('../lib/winston');
   });
   spy.mockRestore();
   return new Promise((resolve) => {
@@ -150,6 +152,12 @@ describe('JWT validation on /ocrux paths', () => {
     expect(res.json).toEqual({ error: 'Token is missing' });
   });
 
+  test('a request without a token is logged as a warning naming the request and the reason', async () => {
+    await call({ path: '/ocrux/config/getURI' });
+    expect(loggerMock.warn).toHaveBeenCalledWith(expect.stringMatching(/^Rejected GET \/ocrux\/config\/getURI from \S+: no bearer token$/));
+    expect(loggerMock.error).not.toHaveBeenCalled();
+  });
+
   test('valid token gives access and the rewritten route is served', async () => {
     const res = await call({ path: '/ocrux/config/getURI', headers: bearer(validToken()) });
     expect(res.status).toBe(200);
@@ -189,6 +197,18 @@ describe('JWT validation on /ocrux paths', () => {
     expect(res.json).toEqual({ error: 'Token expired' });
     expect(res.headers['www-authenticate']).toBe('Bearer realm="Token expired"');
     expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+
+  test.each([
+    ['garbage', () => 'not-a-jwt', 'jwt malformed'],
+    ['expired', () => jwt.sign({ id: 'x', exp: Math.floor(Date.now() / 1000) - 60 }, SECRET), 'jwt expired'],
+    ['signed with another secret', () => jwt.sign({ id: 'x' }, 'wrong-secret'), 'invalid signature'],
+    ['not yet valid', () => jwt.sign({ id: 'x' }, SECRET, { notBefore: 3600 }), 'jwt not active'],
+  ])('a rejected %s token is logged with the reason it was rejected', async (_, makeToken, reason) => {
+    await call({ path: '/ocrux/config/getURI', headers: bearer(makeToken()) });
+    expect(loggerMock.warn).toHaveBeenCalledWith(expect.stringMatching(
+      new RegExp(`^Rejected GET /ocrux/config/getURI from \\S+: ${reason}$`),
+    ));
   });
 
   test('/ocrux/isTokenActive/ answers true for a valid token', async () => {
