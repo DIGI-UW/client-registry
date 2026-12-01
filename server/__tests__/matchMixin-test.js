@@ -431,3 +431,55 @@ describe('removing match issue tags', () => {
     expect(mockState.metaDeletes).toContain('B:require-reprocess');
   });
 });
+
+describe('reprocessPatients', () => {
+  const REPROCESS = { system: 'http://openclientregistry.org/fhir/require-reprocess', code: 'require-reprocess' };
+  /** @returns 'resolved', 'rejected', or 'pending' if `promise` hasn't settled within `ms` */
+  const outcome = (promise, ms = 1000) => Promise.race([
+    promise.then(() => 'resolved', () => 'rejected'),
+    new Promise((settle) => setTimeout(() => settle('pending'), ms)),
+  ]);
+  const reprocessed = () => mockState.metaDeletes.filter((call) => call.endsWith(':require-reprocess'));
+
+  beforeEach(() => {
+    mockState.match = noMatch;
+  });
+
+  test('resolves once every tagged patient has been reprocessed', async () => {
+    mockState.store.B.meta.tag.push({ ...REPROCESS });
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    expect(reprocessed()).toEqual(['B:require-reprocess']);
+  });
+
+  test('a run that finds no tagged patients does not stop the next run', async () => {
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    mockState.store.B.meta.tag.push({ ...REPROCESS });
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    expect(reprocessed()).toEqual(['B:require-reprocess']);
+  });
+
+  test('a tagged patient without a source system is skipped and the others are still reprocessed', async () => {
+    const orphan = patient('X');
+    orphan.meta.tag = [{ ...REPROCESS }];
+    mockState.store = { X: orphan, ...mockState.store };
+    mockState.store.B.meta.tag.push({ ...REPROCESS });
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    expect(reprocessed()).toEqual(['B:require-reprocess']);
+
+    // and the next run isn't blocked
+    mockState.metaDeletes = [];
+    mockState.store.D.meta.tag.push({ ...REPROCESS });
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    expect(reprocessed()).toEqual(['B:require-reprocess', 'D:require-reprocess']);
+  });
+
+  test('a failed search ends the run without stopping the next one', async () => {
+    mockState.failedQueries = ['_tag=require-reprocess'];
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+
+    mockState.failedQueries = [];
+    mockState.store.B.meta.tag.push({ ...REPROCESS });
+    expect(await outcome(matchMixin.reprocessPatients())).toBe('resolved');
+    expect(reprocessed()).toEqual(['B:require-reprocess']);
+  });
+});

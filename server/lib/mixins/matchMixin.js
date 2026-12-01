@@ -1413,25 +1413,36 @@ const addPatient = (clientID, patientsBundle, callback) => {
   });
 };
 
+/**
+ * Re-runs matching for every patient tagged require-reprocess and removes the tag from each one that succeeds. Only
+ * one run happens at a time: a call made during a run resolves straight away. A patient without a source system
+ * (clientid) tag is skipped and keeps its tag. Always resolves, once the run is over.
+ */
 const reprocessPatients = () => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     if(reprocessing_running) {
       return resolve();
     }
     reprocessing_running = true;
+    const finish = () => {
+      reprocessing_running = false;
+      resolve();
+    };
     fhirWrapper.getResource({
       resource: 'Patient',
       query: '_tag=require-reprocess'
-    }, (patients) => {
-      if(patients.entry.length === 0) {
-        return resolve();
+    }, (patients, statusCode) => {
+      if(statusCode < 200 || statusCode > 299 || !patients || !Array.isArray(patients.entry)) {
+        logger.error(`Could not search for patients to reprocess, FHIR returned ${statusCode}`);
+        return finish();
       }
       async.eachSeries(patients.entry, (patient, nxtPatient) => {
         let client = patient.resource.meta && patient.resource.meta.tag && patient.resource.meta.tag.find((tag) => {
           return tag.system === 'http://openclientregistry.org/fhir/clientid';
         });
         if(!client) {
-          return reject();
+          logger.warn(`Skipping Patient/${patient.resource.id} when reprocessing, as it has no source system (clientid) tag`);
+          return nxtPatient();
         }
         addPatient(client.code, {entry: [patient]}, (err) => {
           if(!err) {
@@ -1458,9 +1469,7 @@ const reprocessPatients = () => {
           }
           return nxtPatient();
         });
-      }, () => {
-        reprocessing_running = false;
-      });
+      }, finish);
     });
   });
 };
