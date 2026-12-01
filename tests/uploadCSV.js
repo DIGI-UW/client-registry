@@ -2,8 +2,8 @@ const fs = require('fs');
 const async = require('async');
 const csv = require('fast-csv');
 const path = require('path');
-const request = require('request');
-const moment = require('moment');
+const request = require('./httpsPost');
+const { format, isValid, parseISO } = require('date-fns');
 const uploadResults = require('./uploadResults');
 const logger = require('../server/lib/winston');
 
@@ -102,9 +102,9 @@ fs.createReadStream(path.resolve(__dirname, '', csvFile))
           resource.gender = 'male';
         }
         if ( birthDate.match( /\d{8,8}/ ) ) {
-          const birthMoment = moment( birthDate );
-          if ( birthMoment.isValid() ) {
-            resource.birthDate = birthMoment.format("YYYY-MM-DD");
+          const parsedBirthDate = parseISO( birthDate );
+          if ( isValid( parsedBirthDate ) ) {
+            resource.birthDate = format( parsedBirthDate, "yyyy-MM-dd" );
           }
         }
         resource.identifier = [
@@ -181,7 +181,6 @@ fs.createReadStream(path.resolve(__dirname, '', csvFile))
                   '../server/clientCertificates/openmrs_key.pem'
                 ),
                 ca: fs.readFileSync('../server/serverCertificates/server_cert.pem'),
-                securityOptions: 'SSL_OP_NO_SSLv3',
               };
               const auth = {
                 username: 'openmrs',
