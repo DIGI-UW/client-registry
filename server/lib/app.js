@@ -57,8 +57,9 @@ function appRoutes() {
       authorized = true;
       return next();
     }
+    const rejected = reason => `Rejected ${req.method} ${req.path} from ${req.ip}: ${reason}`;
     if (!req.headers.authorization || req.headers.authorization.split(' ').length !== 2) {
-      logger.error('Token is missing');
+      logger.warn(rejected('no bearer token'));
       res.set('Access-Control-Allow-Origin', '*');
       res.set('WWW-Authenticate', 'Bearer realm="Token is required"');
       res.set('charset', 'utf - 8');
@@ -70,7 +71,7 @@ function appRoutes() {
       const token = req.headers.authorization = tokenArray[1];
       jwt.verify(token, config.get('auth:secret'), (err) => {
         if (err) {
-          logger.warn('Token expired');
+          logger.warn(rejected(err.message));
           res.set('Access-Control-Allow-Origin', '*');
           res.set('WWW-Authenticate', 'Bearer realm="Token expired"');
           res.set('charset', 'utf - 8');
