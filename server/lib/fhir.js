@@ -253,7 +253,7 @@ module.exports = () => ({
     resourceType,
     resourceID
   }) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const url = URI(config.get('fhirServer:baseURL'))
         .segment(resourceType)
         .segment(resourceID)
@@ -271,7 +271,7 @@ module.exports = () => ({
         },
         json: resourceParameters,
       };
-      request.post(options, (err, res, body) => {
+      request.post(options, (err, res) => {
         if(err || !res.statusCode || (res.statusCode < 200 && res.statusCode > 299)) {
           return reject();
         }

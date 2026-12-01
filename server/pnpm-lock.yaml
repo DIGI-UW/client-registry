@@ -253,9 +253,6 @@ importers:
       request-promise-native:
         specifier: ^1.0.8
         version: 1.0.8(request@2.88.2)
-      slashes:
-        specifier: ^1.0.5
-        version: 1.0.5
       soundex-code:
         specifier: ^1.0.4
         version: 1.0.4
@@ -2809,9 +2806,6 @@ packages:
   slash@3.0.0:
     resolution: {integrity: sha512-g9Q1haeby36OSStwb4ntCGGGaKsaVSjQ68fBxoQcutl5fS1vuY18H3wSt3jFyFtrkx+Kz0V1G85A4MyAdDMi2Q==}
     engines: {node: '>=8'}
-
-  slashes@1.0.5:
-    resolution: {integrity: sha512-y2oEt0NOcjNZC6r7gbOuFh/HeOpFdXrS0+MtkyVU5aaTSN/lCZVqvEfj524gcgVrzx/XwLdJTS0B+yzif3/4wQ==}
 
   soundex-code@1.0.4:
     resolution: {integrity: sha512-rfVBjDOMrx1OFz8c0q+gWFqMK3smMlwXwMBN7+UrUUuPyjURKohjiXc0yyqPrUUVB5yXvLpfsUDnVZPu3sBeWA==}
@@ -5872,8 +5866,6 @@ snapshots:
       is-arrayish: 0.3.2
 
   slash@3.0.0: {}
-
-  slashes@1.0.5: {}
 
   soundex-code@1.0.4: {}
 

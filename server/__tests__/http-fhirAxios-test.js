@@ -324,13 +324,11 @@ describe('expand', () => {
     expect(srv.requests).toHaveLength(1);
   });
 
-  // Suspected bug: fetching the next page references an undefined `partition` variable.
-  test('complete with more pages rejects with a ReferenceError before requesting the next page', async () => {
-    srv.reply = () => ({ body: expansion([{ code: 'a' }], 2, 0, 1) });
-    const err = await fhirAxios.expand('gender', {}, true, true).catch(e => e);
-    expect(err).toBeInstanceOf(ReferenceError);
-    expect(err.message).toMatch(/partition/);
-    expect(srv.requests).toHaveLength(1);
+  test('complete with more pages requests the next page and concatenates the codes', async () => {
+    srv.reply = req => ({ body: req.url.includes('offset=1') ? expansion([{ code: 'b' }], 2, 1, 1) : expansion([{ code: 'a' }], 2, 0, 1) });
+    await expect(fhirAxios.expand('gender', {}, true, true)).resolves.toEqual([{ code: 'a' }, { code: 'b' }]);
+    expect(srv.requests).toHaveLength(2);
+    expect(srv.requests[1].url).toMatch(/[?&]offset=1(&|$)/);
   });
 });
 

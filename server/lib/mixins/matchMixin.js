@@ -1,5 +1,4 @@
 'use strict';
-/*global process */
 const URI = require('urijs');
 const async = require('async');
 const uuid4 = require('uuid/v4');
@@ -912,7 +911,6 @@ const addPatient = (clientID, patientsBundle, callback) => {
                 }
                 return resolve();
               });
-              tmpBundle = {};
             } else {
               resolve();
             }

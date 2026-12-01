@@ -203,7 +203,7 @@ const fhirAxios = {
     if (resource === undefined) {
       reject(new InvalidRequestError('resource must be defined'));
     }
-    if (!resource.hasOwnProperty('id') || !resource.id) {
+    if (!Object.hasOwn(resource, 'id') || !resource.id) {
       reject(new InvalidRequestError('resource must have an id field'));
     }
     url = new URI(url).segment(resource.resourceType).segment(resource.id);
@@ -230,7 +230,7 @@ const fhirAxios = {
           let count;
           try {
             count = response.data.expansion.parameter.find(param => param.name === 'count').valueInteger;
-          } catch (err) {
+          } catch {
             count = total;
           }
           let offset = response.data.expansion.offset || 0;
@@ -239,7 +239,7 @@ const fhirAxios = {
             offset += count;
             const paging = { count, offset };
             const newparams = { ...params, ...paging };
-            fhirAxios.expand(valueset, newparams, complete, containsOnly, partition).then((continued) => {
+            fhirAxios.expand(valueset, newparams, complete, containsOnly).then((continued) => {
               if (containsOnly) {
                 resolve(response.data.expansion.contains.concat(continued));
               } else {

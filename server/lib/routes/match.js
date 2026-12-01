@@ -738,7 +738,7 @@ router.post('/break-match', (req, res) => {
         operSummary.oldCRUID = entry.resource.link[0].other.reference;
         for (const link of entry.resource.link) {
           // group together records that shares the same golden id, these will later on be assigned to the same new golden id
-          if (!goldenRec2RecoLink.hasOwnProperty(link.other.reference)) {
+          if (!Object.hasOwn(goldenRec2RecoLink, link.other.reference)) {
             const newGoldenRecord = fhirWrapper.createGoldenRecord();
             newGoldenRecord.link = [];
             bundle.entry.push({
@@ -778,7 +778,7 @@ router.post('/break-match', (req, res) => {
       let goldenQuery;
       for (const goldenId of goldenIds) {
         const goldenIdArr = goldenId.split('/');
-        const [resName, resId] = goldenIdArr;
+        const [, resId] = goldenIdArr;
         if (goldenQuery) {
           goldenQuery += ',' + resId;
         } else {
@@ -843,7 +843,7 @@ router.post('/break-match', (req, res) => {
             }
             for (const linkedRec of goldenRecord.resource.link) {
               const linkedRecArr = linkedRec.other.reference.split('/');
-              const [resName, resId] = linkedRecArr;
+              const [, resId] = linkedRecArr;
               if (linkedRecordsQuery) {
                 linkedRecordsQuery += ',' + resId;
               } else {
@@ -1234,7 +1234,6 @@ router.post('/matches', (req, res) => {
       sourceResource: patient,
       ignoreList: [],
     }, ({
-      error,
       FHIRAutoMatched,
       FHIRPotentialMatches,
       FHIRConflictsMatches,
@@ -1246,8 +1245,6 @@ router.post('/matches', (req, res) => {
 
       if (link) {
          goldenLink = link.split('/')[1];
-      } else {
-
       }
 
       const validSystem = generalMixin.getClientIdentifier(patient);
@@ -1444,7 +1441,6 @@ router.get('/potential-matches/:id', (req, res) => {
       sourceResource: patient,
       ignoreList: [patient.id],
     }, ({
-      error,
       FHIRAutoMatched,
       FHIRPotentialMatches,
       FHIRConflictsMatches,
@@ -1919,8 +1915,7 @@ router.post('/unbreak-match', (req, res) => {
                   resource: entry.resource
                 }]
               };
-              matchMixin.addPatient(clientID, patientsBundle, (err, response, operSum) => {
-                // operationSummary.push(operSum);
+              matchMixin.addPatient(clientID, patientsBundle, (err, response) => {
                 const tmpAuditBundle = matchMixin.createAddPatientAudEvent(operationSummary, req);
                 auditBundle.entry = auditBundle.entry.concat(tmpAuditBundle.entry);
                 logger.info('Done rematching ' + entry.resource.id);
