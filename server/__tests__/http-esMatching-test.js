@@ -123,12 +123,16 @@ describe('performMatch', () => {
 
     const result = await runMatch();
 
-    const [refresh, search, ...fhir] = srv.requests;
+    const [refresh, search, clear, ...fhir] = srv.requests;
     expect(summary(refresh)).toBe('POST /es/patients/_refresh');
     expect(summary(search)).toBe('POST /es/patients/_search?scroll=1m&size=1000');
     expect(search.headers['content-type']).toMatch(/^application\/json/);
     expect(search.headers.authorization).toBe(basic('esuser', 'espass'));
     expect(search.body).toEqual(buildQuery(SOURCE, RULE));
+    // The scroll context is released once all hits are read
+    expect(summary(clear)).toBe('DELETE /es/_search/scroll');
+    expect(clear.body).toEqual({ scroll_id: ['scroll-1'] });
+    expect(clear.headers.authorization).toBe(basic('esuser', 'espass'));
 
     expect(fhir.map(summary).sort()).toEqual([
       'GET /fhir/Patient?_id=auto-1&_include=Patient%3Alink',
@@ -170,7 +174,9 @@ describe('performMatch', () => {
     expect(summary(scroll)).toBe('POST /es/_search/scroll');
     expect(scroll.body).toEqual({ scroll: '1m', scroll_id: 'scroll-1' });
     expect(scroll.headers.authorization).toBe(basic('esuser', 'espass'));
-    expect(summary(srv.requests[3])).toBe('GET /fhir/Patient?_id=p-1%2Cp-2');
+    expect(summary(srv.requests[3])).toBe('DELETE /es/_search/scroll');
+    expect(srv.requests[3].body).toEqual({ scroll_id: ['scroll-1'] });
+    expect(summary(srv.requests[4])).toBe('GET /fhir/Patient?_id=p-1%2Cp-2');
   });
 
   test('no ES hits means no FHIR requests', async () => {
@@ -203,11 +209,28 @@ describe('performMatch', () => {
       return { body: searchBundle([]) };
     };
     await runMatch();
-    const posts = srv.requests.filter(r => r.path === '/es/_search/scroll');
+    const posts = srv.requests.filter(r => r.method === 'POST' && r.path === '/es/_search/scroll');
     expect(posts).toHaveLength(2);
     expect(posts[1].body).toEqual(posts[0].body);
     expect(summary(srv.requests[srv.requests.length - 1])).toBe('GET /fhir/Patient?_id=p-1%2Cp-2');
   }, 10000);
+
+  test('a failure releasing the scroll context still returns the matches', async () => {
+    srv.reply = (req) => {
+      if (req.path === '/es/patients/_search') return { body: esHits([['p-1', 1.5]], 1, 'scroll-1') };
+      if (req.method === 'DELETE') return { status: 500, body: {} };
+      return { body: searchBundle([{ resource: patient('p-1', 'g'), search: { mode: 'match' } }]) };
+    };
+    const result = await runMatch();
+    expect(srv.requests.map(summary)).toContain('DELETE /es/_search/scroll');
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['p-1']);
+  });
+
+  test('no scroll id means no request to release one', async () => {
+    srv.reply = req => (req.path === '/es/patients/_search' ? { body: esHits([], 0) } : { body: {} });
+    await runMatch();
+    expect(srv.requests.filter(r => r.method === 'DELETE')).toHaveLength(0);
+  });
 
   // Suspected bug: getESDocument reports the error, but performMatch ignores it and returns error: false.
   test('an ES error is swallowed: no FHIR requests and error is false', async () => {
