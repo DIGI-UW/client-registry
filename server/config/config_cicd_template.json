@@ -40,7 +40,8 @@
       "reportRelationship": "patientreport"
     },
     "matching": {
-      "tool": "elasticsearch"
+      "tool": "elasticsearch",
+      "boostMode": ""
     },
     "clients": [
       {
@@ -86,6 +87,7 @@
       "lastFHIR2ESSync": "2020-02-21T14:51:41"
     },
     "__comments": {
-      "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch"
+      "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch",
+      "matching.boostMode": "How a decision rule's score is combined with the search engine's own score for the query, either sum (the default when blank) or replace. With sum, a rule without filters or phonetic fields scores 1 more than its matching fields (from match_all), and a rule with phonetic fields adds a text-relevance score that has no upper limit. With replace, only the fields count, so lower autoMatchThreshold and potentialMatchThreshold by that 1 for rules without filters or phonetic fields, and phonetic fields only exclude candidates rather than adding to the score."
     }
   }
