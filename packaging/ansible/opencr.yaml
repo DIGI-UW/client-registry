@@ -31,10 +31,16 @@
     shell: cd /home/{{ user }}/client-registry && git pull
 
 
-  - name: Install/update npm packages in package.json.
-    npm:
-      path: /home/{{ user }}/client-registry/server
-      state: latest
+  - name: Build the web interface into server/gui
+    shell: pnpm install --frozen-lockfile && pnpm build
+    args:
+      chdir: /home/{{ user }}/client-registry/ui
+
+
+  - name: Install packages from pnpm-lock.yaml
+    command: pnpm install --frozen-lockfile
+    args:
+      chdir: /home/{{ user }}/client-registry/server
 
 
   - name: Copy template config for config_production.json

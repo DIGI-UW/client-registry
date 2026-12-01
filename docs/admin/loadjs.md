@@ -6,7 +6,7 @@ Demonstration data is provided in the /tests directory in the [code repository](
 
 ```
 cd tests
-npm install
+pnpm install
 ```
 
 ## Configure the Script

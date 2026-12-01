@@ -20,7 +20,7 @@ These instructions have been tested on Linux and macOS.
   - Windows 10 64-bit (Education, Pro, or Enterprise). Note that you must have Hyper-V and Containers Windows enabled and these require administrator privileges.
 - 8GB RAM on the computer is recommended. ElasticSearch and HAPI FHIR Server will use up to 1GB of RAM. OpenCR Service will use less than 200MB RAM.
 - Docker for Desktop
-- [Node 10](https://nodejs.org/en/download/package-manager) which includes npm.
+- [Node 20 or later](https://nodejs.org/en/download/package-manager) and [pnpm](https://pnpm.io/installation).
 - [git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
 
 ## Instructions
@@ -46,14 +46,22 @@ Start ElasticSearch and HAPI FHIR Server using Docker.
     You cannot use the existing hosted ElasticSearch image because OpenCR requires two plugins to be installed. The docker-compose file provided uses the Dockerfile-es which builds an ES image with the plugins.
 
 ```sh
-docker-compose up fhir es
+docker compose up fhir es
+```
+
+- Build the web interface, which is written to `server/gui`.
+
+```sh
+cd ui
+pnpm install
+pnpm build
 ```
 
 - Then install the requirements for the OpenCR Service.
 
 ```sh
-cd server
-npm install
+cd ../server
+pnpm install
 ```
 
 - Copy a configuration for Docker for the OpenCR Service to use.
@@ -78,7 +86,7 @@ sudo NODE_ENV=docker node lib/app.js
 ### Docker-Compose FHIR, ES, and OpenCR
 
 ```sh
-docker-compose -f docker-compose.cicd.yml up -d
+docker compose -f docker-compose.cicd.yml up -d
 ```
 
 > The flag `-d` runs the processes in the background.
@@ -127,7 +135,7 @@ With that config in place we need to volume in this new config file into our `do
 Now we can start the system with the following:
 
 ```sh
-docker-compose -f docker-compose.cicd.yml up -d
+docker compose -f docker-compose.cicd.yml up -d
 ```
 
 > The flag `-d` runs the processes in the background.
@@ -161,5 +169,5 @@ docker logs -f <component>
 To remove OpenCR and its dependencies, run the following:
 
 ```sh
-docker-compose -f docker-compose.cicd.yml down
+docker compose -f docker-compose.cicd.yml down
 ```
