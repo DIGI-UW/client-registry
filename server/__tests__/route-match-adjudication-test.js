@@ -68,13 +68,13 @@ jest.mock('../lib/fhir', () => () => ({
     return { id: `newgolden${mockGoldenCounter}`, resourceType: 'Patient', meta: { tag: [{ code: 'goldenRecord' }] } };
   },
 }));
-const mockMatches = { auto: () => [], potential: [] };
+const mockMatches = { auto: () => [], potential: [], conflicts: [] };
 jest.mock('../lib/esMatching', () => ({
   performMatch(args, callback) {
     callback({
       FHIRAutoMatched: { entry: mockMatches.auto(args).map((resource) => ({ resource: mockClone(resource) })) },
       FHIRPotentialMatches: { entry: mockMatches.potential.map((resource) => ({ resource: mockClone(resource) })) },
-      FHIRConflictsMatches: { entry: [] },
+      FHIRConflictsMatches: { entry: mockMatches.conflicts.map((resource) => ({ resource: mockClone(resource) })) },
     });
   },
 }));
@@ -117,6 +117,7 @@ beforeEach(() => {
   mockFailures.metaDeleteCodes = [];
   mockMatches.auto = () => [];
   mockMatches.potential = [];
+  mockMatches.conflicts = [];
   for (const key of Object.keys(mockStore)) {
     delete mockStore[key];
   }
@@ -263,6 +264,36 @@ describe('resolve-match-issue', () => {
 
     expect(res.statusCode).toBe(200);
     expect(mockStore.A.meta.tag.map((tag) => tag.code)).toContain('conflictMatches');
+  });
+
+  test('flags a conflict that re-matching reports on another golden record', async () => {
+    mockStore.A = patient('A', 'G2');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+    mockMatches.conflicts = [patient('X', 'G9')];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).toContain('conflictMatches');
+  });
+
+  test('does not flag a conflict that re-matching reports on the golden record the reviewer chose', async () => {
+    mockStore.A = patient('A', 'G2');
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+    mockMatches.conflicts = [patient('X', 'G1')];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect((mockStore.A.meta.tag || []).map((tag) => tag.code)).not.toContain('conflictMatches');
   });
 
   test('flags a conflict found on re-matching a record that also has potential matches', async () => {
