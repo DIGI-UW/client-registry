@@ -6,10 +6,14 @@ const request = jest.createMockFromModule('request');
 let fhirResults = {};
 let fhirErrors = {};
 
+/**
+ * Keys a request body by its JSON form, which is what is sent. object-hash on the object itself would also
+ * distinguish a body that repeats one object reference from an equal body built from copies.
+ */
 function __hashObject( obj ) {
   let objHash = "";
   if ( obj && Object.keys(obj).length > 0 ) {
-    objHash = hash( obj );
+    objHash = hash( JSON.parse( JSON.stringify( obj ) ) );
   }
   return objHash;
 }
