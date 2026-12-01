@@ -1,0 +1,119 @@
+name: stack
+
+# Builds the OpenCR image from this checkout once, then runs it in the docker compose stacks.
+# The jobs load the image as intrahealth/opencr, so compose uses it instead of pulling from Docker Hub.
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build image
+        run: docker build -f docker/opencr/Dockerfile -t intrahealth/opencr .
+      - name: Save image
+        run: docker save intrahealth/opencr | gzip > opencr-image.tar.gz
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          path: opencr-image.tar.gz
+          archive: false
+          retention-days: 1
+
+  loginpage:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: opencr-image.tar.gz
+      - run: docker load -i opencr-image.tar.gz
+      - name: docker compose up -d
+        run: docker compose -f docker-compose.cicd.yml up -d
+      - name: Wait for the login page
+        run: timeout 600 sh -c 'until wget -q --no-check-certificate -O /dev/null https://localhost:3000/crux/; do sleep 5; done'
+      - name: Stack logs
+        if: failure()
+        run: |
+          docker compose -f docker-compose.cicd.yml ps -a
+          docker compose -f docker-compose.cicd.yml logs
+      - name: down
+        if: always()
+        run: docker compose -f docker-compose.cicd.yml down
+
+  hapilatest:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      HAPI_VERSION: latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: opencr-image.tar.gz
+      - run: docker load -i opencr-image.tar.gz
+      - name: docker compose up -d
+        run: docker compose -f docker-compose.cicd.hapi.yml up -d
+      - name: Wait for the login page
+        run: timeout 600 sh -c 'until wget -q --no-check-certificate -O /dev/null https://localhost:3000/crux/; do sleep 5; done'
+      - name: Stack logs
+        if: failure()
+        run: |
+          docker compose -f docker-compose.cicd.hapi.yml ps -a
+          docker compose -f docker-compose.cicd.hapi.yml logs
+      - name: down
+        if: always()
+        run: docker compose -f docker-compose.cicd.hapi.yml down
+
+  e2e:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.cicd.yml:docker-compose.e2e.yml
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: opencr-image.tar.gz
+      - run: docker load -i opencr-image.tar.gz
+      - name: docker compose up -d
+        run: docker compose up -d
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: server/package.json
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24.x
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: server
+      - name: Wait for OpenCR to finish loading its resources
+        run: timeout 600 sh -c 'until docker compose logs opencr | grep -q "Done loading Default data"; do sleep 5; done'
+      - run: pnpm e2e
+        working-directory: server
+        env:
+          # resetTestData.js loads the test patients into the stack's HAPI, published on localhost
+          fhirServer__baseURL: http://localhost:8080/fhir
+      - name: OpenCR logs
+        if: failure()
+        run: docker compose logs opencr
+      - name: down
+        if: always()
+        run: docker compose down

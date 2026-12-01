@@ -1,6 +1,6 @@
 # Open Client Registry
 
-![builds](https://github.com/intrahealth/client-registry/workflows/build/badge.svg) ![tests](https://github.com/intrahealth/client-registry/workflows/test/badge.svg) ![docs](https://github.com/intrahealth/client-registry/workflows/docs/badge.svg) ![compose](https://github.com/intrahealth/client-registry/workflows/compose/badge.svg) ![e2e](https://github.com/intrahealth/client-registry/workflows/e2e/badge.svg)
+![builds](https://github.com/intrahealth/client-registry/workflows/build/badge.svg) ![tests](https://github.com/intrahealth/client-registry/workflows/test/badge.svg) ![docs](https://github.com/intrahealth/client-registry/workflows/docs/badge.svg) ![stack](https://github.com/intrahealth/client-registry/workflows/stack/badge.svg)
 
 Thank you for taking an interest in the Open Client Registry (OpenCR)! This is a community project and is meant for others to adapt to their use cases as they wish.
 
