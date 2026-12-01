@@ -1,7 +1,11 @@
 import Vue from "vue";
-import Vuetify from "vuetify/lib";
+import Vuetify from "vuetify/lib/framework";
+import * as components from "vuetify/lib/components";
+import * as directives from "vuetify/lib/directives";
 
-Vue.use(Vuetify);
+// Registers every component globally because there is no Vite equivalent of vuetify-loader's
+// per-template imports for Vuetify 2.
+Vue.use(Vuetify, { components, directives });
 
 export default new Vuetify({
     theme: {

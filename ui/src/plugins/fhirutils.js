@@ -1,5 +1,5 @@
-const fhirpath = require('fhirpath')
-const axios = require('axios')
+import fhirpath from 'fhirpath'
+import axios from 'axios'
 
 const fhirutils = {
   _code_cache: {},

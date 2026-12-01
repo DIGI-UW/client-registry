@@ -14,6 +14,7 @@ import VueI18n from 'vue-i18n'
 import fr from './locales/fr.json'
 import en from './locales/en.json'
 import FlagIcon from 'vue-flag-icon';
+import formatDate from "./filters/formatDate";
 
 
 Object.defineProperty(Vue.prototype, '$fhirpath', {
@@ -26,7 +27,7 @@ Object.defineProperty(Vue.prototype, '$fhirutils', {
 Vue.config.productionTip = false;
 Vue.use(VueAxios, axios)
 Vue.use(Vuelidate)
-Vue.use(require('vue-moment'));
+Vue.filter("formatDate", formatDate);
 Vue.use(VueI18n)
 Vue.use(FlagIcon);
 

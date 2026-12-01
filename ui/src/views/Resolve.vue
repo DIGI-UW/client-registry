@@ -142,7 +142,7 @@
               <v-switch v-model="showScore[item.source_id]" hide-details></v-switch>
             </template>
             <template v-slot:item.birthDate="{ item }">
-              {{ item.birthDate | moment("MMMM DD YYYY") }}
+              {{ item.birthDate | formatDate("MMMM dd yyyy") }}
             </template>
           </v-data-table>
         </v-card>
@@ -202,7 +202,7 @@
               :key="key">
                 <v-list-item-content>{{val}}:</v-list-item-content>
                 <v-list-item-content class="align-end" v-if="dates[key]">
-                  {{ data[key] | moment("MMMM Do YYYY") }}
+                  {{ data[key] | formatDate("MMMM do yyyy") }}
                 </v-list-item-content>
                 <v-list-item-content class="align-end" v-else>
                   {{ data[key] }}
