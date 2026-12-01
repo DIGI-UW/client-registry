@@ -198,6 +198,51 @@ describe('Patient/$ihe-pix validation', () => {
     expect(res.json.issue).toHaveLength(1);
   });
 
+  const pixPatient = (id, ...identifiers) => ({
+    fullUrl: `http://hapi.internal:8080/fhir/Patient/${id}`,
+    resource: { resourceType: 'Patient', id, meta: {}, identifier: identifiers.map(([system, value]) => ({ system, value })) },
+  });
+  const pixResults = () => ({
+    body: {
+      resourceType: 'Bundle',
+      entry: [
+        pixPatient('p1', ['http://sys', '123'], ['http://emr', 'e-1']),
+        pixPatient('p2', ['http://lab', 'l-1']),
+        pixPatient('p3', ['http://nid', 'n-1']),
+        { resource: { resourceType: 'Patient', id: 'p4', meta: {} } },
+        { resource: { resourceType: 'Patient', id: 'g1', meta: { tag: [{ code: config.get('codes:goldenRecord') }] } } },
+      ],
+    },
+  });
+  const targetIdentifier = (system, value) => ({ name: 'targetIdentifier', valueIdentifier: { system, value } });
+  const targetId = id => ({ name: 'targetId', valueReference: { reference: `Patient/${id}` } });
+
+  test('without targetSystem returns every record linked to the same golden record, with any identifiers it has', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    expect(res.json.parameter).toEqual([
+      targetId('p1'), targetIdentifier('http://sys', '123'), targetIdentifier('http://emr', 'e-1'),
+      targetId('p2'), targetIdentifier('http://lab', 'l-1'),
+      targetId('p3'), targetIdentifier('http://nid', 'n-1'),
+      targetId('p4'),
+    ]);
+  });
+
+  test('with targetSystem returns only the records and identifiers in that system', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123&targetSystem=http://lab');
+    expect(res.json.parameter).toEqual([targetId('p2'), targetIdentifier('http://lab', 'l-1')]);
+  });
+
+  test('accepts targetSystem more than once', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123&targetSystem=http://lab&targetSystem=http://emr');
+    expect(res.json.parameter).toEqual([
+      targetId('p1'), targetIdentifier('http://emr', 'e-1'),
+      targetId('p2'), targetIdentifier('http://lab', 'l-1'),
+    ]);
+  });
+
   test('a valid sourceIdentifier searches Patient with _include:recurse=Patient:link', async () => {
     await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
     expect(fhirRequests).toHaveLength(1);

@@ -124,6 +124,8 @@ function pixmRequest({
   if (outcome.issue.length > 0) {
     return callback(outcome, 400);
   }
+  // targetSystem may be repeated, which arrives as an array
+  const targetSystems = [].concat(targetSystem || []);
   const query = `identifier=${sourceIdentifier}&_include:recurse=Patient:link`;
   fhirWrapper.getResource({
     resource: 'Patient',
@@ -141,20 +143,18 @@ function pixmRequest({
         if (isGoldenRec) {
           continue;
         }
+        // With targetSystem, only records with an identifier in one of those systems are returned
+        const identifiers = (entry.resource.identifier || [])
+          .filter((identifier) => targetSystems.length === 0 || targetSystems.includes(identifier.system));
+        if (targetSystems.length > 0 && identifiers.length === 0) {
+          continue;
+        }
         parameters.parameter.push({
           name: 'targetId',
-          valueReference: entry.resource.fullUrl
+          valueReference: { reference: `Patient/${entry.resource.id}` }
         });
-        for (const identifier of entry.resource.identifier) {
-          if (targetSystem) {
-            if (targetSystem === identifier.system) {
-              const parameter = populateId(identifier);
-              parameters.parameter.push(parameter);
-            }
-          } else {
-            const parameter = populateId(identifier);
-            parameters.parameter.push(parameter);
-          }
+        for (const identifier of identifiers) {
+          parameters.parameter.push(populateId(identifier));
         }
       }
     }
