@@ -199,6 +199,10 @@ const getESDocument = (query, callback) => {
     .addQuery('size', 1000)
     .toString();
   let scroll_id = null;
+  // Every scroll context stays open for its keep-alive unless it is cleared. Under batch load they reach
+  // search.max_open_scroll_context (500 by default) and every later search fails, so it is cleared once
+  // all hits are read.
+  let lastScrollId = null;
   async.doWhilst(
     (callback) => {
       axios.post(url, query, {
@@ -209,6 +213,9 @@ const getESDocument = (query, callback) => {
       }).then((response) => {
         if(response.data.hits && response.data.hits.hits && Array.isArray(response.data.hits.hits)) {
           documents = documents.concat(response.data.hits.hits);
+        }
+        if(response.data._scroll_id) {
+          lastScrollId = response.data._scroll_id;
         }
         if(response.data.hits.hits.length === 0 || response.data.hits.total.value == documents.length || !response.data._scroll_id) {
           scroll_id = null;
@@ -242,7 +249,23 @@ const getESDocument = (query, callback) => {
       return callback(null, scroll_id !== null);
     },
     () => {
-      return callback(error, documents);
+      if(!lastScrollId) {
+        return callback(error, documents);
+      }
+      const clearUrl = URI(config.get('elastic:server')).segment('_search').segment('scroll').toString();
+      axios.delete(clearUrl, {
+        data: { scroll_id: [lastScrollId] },
+        auth: {
+          username: config.get("elastic:username"),
+          password: config.get("elastic:password"),
+        },
+      }).then(() => {
+        return callback(error, documents);
+      }, (err) => {
+        // A failure here doesn't affect the hits already read
+        logger.warn('Failed to clear ES scroll context: ' + err.message);
+        return callback(error, documents);
+      });
     }
   );
 };

@@ -230,6 +230,19 @@ describe('records left behind by a resubmitted record', () => {
   });
 });
 
+describe('a resubmitted record with no match', () => {
+  test('moves to a new golden record when its current golden record lists no members', async () => {
+    // HAPI drops an empty link array, so a golden record whose members were all removed has no link at all
+    mockState.store.E = patient('E', 'G3');
+    mockState.store.G3 = golden('G3', []);
+    delete mockState.store.G3.link;
+    mockState.match = noMatch;
+    await resubmit('E');
+
+    expect(links(saved('E'))).toEqual(['Patient/NEWGOLDEN']);
+  });
+});
+
 describe('a human-protected record', () => {
   test('that auto-matches another golden record keeps its links and is flagged', async () => {
     mockState.match = matchTo('D', 'G2');

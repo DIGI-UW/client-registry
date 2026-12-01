@@ -351,6 +351,38 @@ describe('resolve-match-issue', () => {
   });
 });
 
+describe('resolve-match-issue removing a flag', () => {
+  const POTENTIAL = { system: 'http://openclientregistry.org/fhir/matchIssues', code: 'potentialMatches' };
+  const AUTO = { system: 'http://openclientregistry.org/fhir/automatch', code: 'autoMatches' };
+  const flagged = () => {
+    mockStore.A = patient('A', 'G1');
+    mockStore.A.meta = { tag: [{ ...POTENTIAL }, { ...CONFLICT }, { ...AUTO }] };
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+  };
+  const removeFlag = async (flagType) => {
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: true, flagType,
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+    await new Promise((done) => setTimeout(done, 100));
+    return res;
+  };
+  const codes = () => mockStore.A.meta.tag.map((tag) => tag.code).sort();
+
+  test('from the auto matches page removes only the auto match flag', async () => {
+    flagged();
+    expect((await removeFlag('autoMatches')).statusCode).toBe(200);
+    expect(codes()).toEqual(['conflictMatches', 'humanAdjudication', 'potentialMatches']);
+  });
+
+  test.each(['potentialMatches', 'conflictMatches'])('from the review page (%s) removes the potential and conflict flags only', async (flagType) => {
+    flagged();
+    expect((await removeFlag(flagType)).statusCode).toBe(200);
+    expect(codes()).toEqual(['autoMatches', 'humanAdjudication']);
+  });
+});
+
 describe('break-match', () => {
   test('removes confirmations on both sides', async () => {
     mockStore.A = patient('A', 'G1', [confirmation('Patient/B'), confirmation('Patient/C')]);

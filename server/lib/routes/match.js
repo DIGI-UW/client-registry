@@ -307,7 +307,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               let needsResolving = true;
               let link;
               if(entry.resource.link) {
-                link = entry.resource.link[0].split('/')[1];
+                link = entry.resource.link[0].other.reference.split('/')[1];
               }
               if(finalGoldenId === link) {
                 needsResolving = false;
@@ -568,81 +568,85 @@ router.post('/resolve-match-issue', async(req, res) => {
   } else {
     if(removeFlag) {
       let removed;
-      let parameters = {
-        resourceType: 'Parameters',
-        parameter: [{
-          name: 'meta',
-          valueMeta: {
-            tag: {
-              system: matchIssuesURI,
-              code: 'potentialMatches',
-              display: 'Potential Matches'
+      // The auto-matches screen resolves only the auto match flag; the review screen resolves only the
+      // potential and conflict flags.
+      if (flagType !== 'autoMatches') {
+        let parameters = {
+          resourceType: 'Parameters',
+          parameter: [{
+            name: 'meta',
+            valueMeta: {
+              tag: {
+                system: matchIssuesURI,
+                code: 'potentialMatches',
+                display: 'Potential Matches'
+              }
             }
-          }
-        }]
-      };
-      logger.info('Removing potential match tag');
-      removed = await fhirWrapper["$meta-delete"]({
-        resourceParameters: parameters,
-        resourceType: 'Patient',
-        resourceID: resolvingFrom
-      }).then(() => true, (err) => {
-        logger.error('An error has occured while removing potential match tag: ' + err.message);
-        return false;
-      });
-      if (!removed) {
-        return res.status(500).send();
-      }
+          }]
+        };
+        logger.info('Removing potential match tag');
+        removed = await fhirWrapper["$meta-delete"]({
+          resourceParameters: parameters,
+          resourceType: 'Patient',
+          resourceID: resolvingFrom
+        }).then(() => true, (err) => {
+          logger.error('An error has occured while removing potential match tag: ' + err.message);
+          return false;
+        });
+        if (!removed) {
+          return res.status(500).send();
+        }
 
-      parameters = {
-        resourceType: 'Parameters',
-        parameter: [{
-          name: 'meta',
-          valueMeta: {
-            tag: {
-              system: matchIssuesURI,
-              code: 'conflictMatches',
-              display: 'Conflict On Match'
+        parameters = {
+          resourceType: 'Parameters',
+          parameter: [{
+            name: 'meta',
+            valueMeta: {
+              tag: {
+                system: matchIssuesURI,
+                code: 'conflictMatches',
+                display: 'Conflict On Match'
+              }
             }
-          }
-        }]
-      };
-      removed = await fhirWrapper["$meta-delete"]({
-        resourceParameters: parameters,
-        resourceType: 'Patient',
-        resourceID: resolvingFrom
-      }).then(() => true, (err) => {
-        logger.error('An error has occured while removing conflict match tag: ' + err.message);
-        return false;
-      });
-      if (!removed) {
-        return res.status(500).send();
-      }
-
-      parameters = {
-        resourceType: 'Parameters',
-        parameter: [{
-          name: 'meta',
-          valueMeta: {
-            tag: {
-              system: matchAutoURI,
-              code: 'autoMatches',
-              display: 'Auto Matches'
+          }]
+        };
+        removed = await fhirWrapper["$meta-delete"]({
+          resourceParameters: parameters,
+          resourceType: 'Patient',
+          resourceID: resolvingFrom
+        }).then(() => true, (err) => {
+          logger.error('An error has occured while removing conflict match tag: ' + err.message);
+          return false;
+        });
+        if (!removed) {
+          return res.status(500).send();
+        }
+      } else {
+        const parameters = {
+          resourceType: 'Parameters',
+          parameter: [{
+            name: 'meta',
+            valueMeta: {
+              tag: {
+                system: matchAutoURI,
+                code: 'autoMatches',
+                display: 'Auto Matches'
+              }
             }
-          }
-        }]
-      };
-      logger.info('Removing auto match tag');
-      removed = await fhirWrapper["$meta-delete"]({
-        resourceParameters: parameters,
-        resourceType: 'Patient',
-        resourceID: resolvingFrom
-      }).then(() => true, (err) => {
-        logger.error('An error has occured while removing auto match tag: ' + err.message);
-        return false;
-      });
-      if (!removed) {
-        return res.status(500).send();
+          }]
+        };
+        logger.info('Removing auto match tag');
+        removed = await fhirWrapper["$meta-delete"]({
+          resourceParameters: parameters,
+          resourceType: 'Patient',
+          resourceID: resolvingFrom
+        }).then(() => true, (err) => {
+          logger.error('An error has occured while removing auto match tag: ' + err.message);
+          return false;
+        });
+        if (!removed) {
+          return res.status(500).send();
+        }
       }
 
       fhirWrapper.getResource({
@@ -1965,7 +1969,7 @@ router.post('/unbreak-match', (req, res) => {
           });
         });
       }
-      logger.error(JSON.stringify(auditBundle,0,2));
+      logger.debug(JSON.stringify(auditBundle,0,2));
     });
   } else {
     return res.status(400).json({
