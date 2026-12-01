@@ -84,12 +84,11 @@ const runMatch = () => new Promise(r => performMatch({ sourceResource: SOURCE, i
 const summary = req => `${req.method} ${req.url}`;
 
 describe('refreshIndex', () => {
-  // Suspected bug: the password is read from 'elastic.password' (dot, not colon), so it is always empty.
-  test('POSTs to index/_refresh with the ES username and an empty password', async () => {
+  test('POSTs to index/_refresh with the ES username and password', async () => {
     await new Promise(r => refreshIndex(r));
     expect(srv.requests).toHaveLength(1);
     expect(summary(srv.requests[0])).toBe('POST /es/patients/_refresh');
-    expect(srv.requests[0].headers.authorization).toBe(basic('esuser', ''));
+    expect(srv.requests[0].headers.authorization).toBe(basic('esuser', 'espass'));
   });
 
   test('calls back with no arguments on a non-2xx response', async () => {
@@ -129,8 +128,7 @@ describe('performMatch', () => {
     expect(summary(refresh)).toBe('POST /es/patients/_refresh');
     expect(summary(search)).toBe('POST /es/patients/_search?scroll=1m&size=1000');
     expect(search.headers['content-type']).toMatch(/^application\/json/);
-    // Same 'elastic.password' typo as refreshIndex
-    expect(search.headers.authorization).toBe(basic('esuser', ''));
+    expect(search.headers.authorization).toBe(basic('esuser', 'espass'));
     expect(search.body).toEqual(buildQuery(SOURCE, RULE));
 
     expect(fhir.map(summary).sort()).toEqual([
@@ -172,7 +170,7 @@ describe('performMatch', () => {
     const scroll = srv.requests[2];
     expect(summary(scroll)).toBe('POST /es/_search/scroll');
     expect(scroll.body).toEqual({ scroll: '1m', scroll_id: 'scroll-1' });
-    expect(scroll.headers.authorization).toBe(basic('esuser', ''));
+    expect(scroll.headers.authorization).toBe(basic('esuser', 'espass'));
     expect(summary(srv.requests[3])).toBe('GET /fhir/Patient?_id=p-1%2Cp-2');
   });
 
