@@ -75,6 +75,7 @@ nav:
       - 'admin/security.md'
       - 'admin/backup.md'
       - 'admin/troubleshooting.md'
+      - 'admin/upgrading.md'
 
 markdown_extensions:
   - admonition
