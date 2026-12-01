@@ -243,6 +243,18 @@ describe('a resubmitted record with no match', () => {
   });
 });
 
+describe('when matching fails', () => {
+  test('a submission fails without creating a golden record or saving the record', async () => {
+    mockState.match = () => ({ ...noMatch(), error: new Error('search engine unavailable') });
+    const resource = { resourceType: 'Patient', id: 'N', identifier: [{ system: 'http://clientregistry.org/openmrs', value: 'N' }] };
+    const err = await new Promise((resolve) => matchMixin.addPatient('openmrs', { entry: [{ resource }] }, resolve));
+
+    expect(err).toBeTruthy();
+    expect(saved('N')).toBeUndefined();
+    expect(saved('NEWGOLDEN')).toBeUndefined();
+  });
+});
+
 describe('a human-protected record', () => {
   test('that auto-matches another golden record keeps its links and is flagged', async () => {
     mockState.match = matchTo('D', 'G2');

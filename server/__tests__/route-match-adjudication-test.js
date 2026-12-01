@@ -68,10 +68,12 @@ jest.mock('../lib/fhir', () => () => ({
     return { id: `newgolden${mockGoldenCounter}`, resourceType: 'Patient', meta: { tag: [{ code: 'goldenRecord' }] } };
   },
 }));
-const mockMatches = { auto: () => [], potential: [], conflicts: [] };
+const mockMatches = { auto: () => [], potential: [], conflicts: [], error: false };
 jest.mock('../lib/esMatching', () => ({
   performMatch(args, callback) {
     callback({
+      error: mockMatches.error,
+      ESMatches: [],
       FHIRAutoMatched: { entry: mockMatches.auto(args).map((resource) => ({ resource: mockClone(resource) })) },
       FHIRPotentialMatches: { entry: mockMatches.potential.map((resource) => ({ resource: mockClone(resource) })) },
       FHIRConflictsMatches: { entry: mockMatches.conflicts.map((resource) => ({ resource: mockClone(resource) })) },
@@ -118,6 +120,7 @@ beforeEach(() => {
   mockMatches.auto = () => [];
   mockMatches.potential = [];
   mockMatches.conflicts = [];
+  mockMatches.error = false;
   for (const key of Object.keys(mockStore)) {
     delete mockStore[key];
   }
@@ -411,6 +414,43 @@ describe('resolve-match-issue removing a flag', () => {
     flagged();
     expect((await removeFlag(flagType)).statusCode).toBe(200);
     expect(codes()).toEqual(['autoMatches', 'humanAdjudication']);
+  });
+});
+
+describe('when matching fails', () => {
+  const named = (id, goldenId) => ({
+    ...patient(id, goldenId),
+    identifier: [{ system: 'http://clientregistry.org/openmrs', value: `src-${id}` }],
+    name: [{ use: 'official', family: 'Doe', given: ['John'] }],
+  });
+  beforeEach(() => {
+    mockMatches.error = new Error('search engine unavailable');
+    mockStore.A = named('A', 'G2');
+    mockStore.B = named('B', 'G1');
+    mockStore.G1 = golden('G1', ['B']);
+    mockStore.G2 = golden('G2', ['A']);
+  });
+
+  test('resolving a match issue is a 500 and keeps the record flagged', async () => {
+    mockStore.A.meta = { tag: [{ system: 'http://openclientregistry.org/fhir/matchIssues', code: 'potentialMatches' }] };
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: false, flagType: 'potentialMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G2' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+    expect(res.statusCode).toBe(500);
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).toContain('potentialMatches');
+  });
+
+  test.each([false, true])('listing the potential matches of a record (matching fails: %s)', async (fails) => {
+    mockMatches.error = fails && new Error('search engine unavailable');
+    const res = await supertest(app).get('/potential-matches/A');
+    expect(res.statusCode).toBe(fails ? 500 : 200);
+  });
+
+  test.each([false, true])('scoring the matches of a submitted patient (matching fails: %s)', async (fails) => {
+    mockMatches.error = fails && new Error('search engine unavailable');
+    const res = await supertest(app).post('/matches').send(named('A', 'G2'));
+    expect(res.statusCode).toBe(fails ? 500 : 200);
   });
 });
 
