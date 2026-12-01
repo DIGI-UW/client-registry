@@ -15,8 +15,10 @@ const cacheFHIR = require('../tools/cacheFHIR');
 const adjudicationMixin = require('./adjudicationMixin');
 const logger = require('../winston');
 const config = require('../config');
+// lib/routes/match.js also reads and writes the match issue and automatch tags, so both must build these systems the
+// same way.
 const matchAutoURI = URI("http://openclientregistry.org/fhir").segment('automatch').toString();
-const matchIssuesURI = URI("http://openclientregistry.org/fhir").segment('matchIssues').toString();
+const matchIssuesURI = URI(config.get("systems:CRBaseURI")).segment('matchIssues').toString();
 const reprocessingURI = URI("http://openclientregistry.org/fhir").segment('require-reprocess').toString();
 const processingPatients = [];
 let reprocessing_running = false;
