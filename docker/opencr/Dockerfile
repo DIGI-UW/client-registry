@@ -1,23 +1,43 @@
-FROM node:16-slim
+# Builds OpenCR from this checkout. The build context is the repository root:
+#   docker build -f docker/opencr/Dockerfile -t intrahealth/opencr .
+
+FROM node:24-slim AS pnpm
+RUN npm install -g pnpm@12.17.0
+
+FROM pnpm AS ui
+WORKDIR /src/ui
+COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY ui/ ./
+# Writes to ../server/gui (see ui/vite.config.js)
+RUN pnpm run build
+
+FROM pnpm AS server-deps
+WORKDIR /src/server
+COPY server/package.json server/pnpm-lock.yaml server/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --prod
+
+FROM node:24-slim
+
+# Set by BuildKit/buildah to the platform being built (amd64, arm64, ...)
+ARG TARGETARCH
+ENV DOCKERIZE_VERSION=v0.15.2
+ADD https://github.com/jwilder/dockerize/releases/download/$DOCKERIZE_VERSION/dockerize-linux-$TARGETARCH-$DOCKERIZE_VERSION.tar.gz /tmp/dockerize.tar.gz
+RUN tar -C /usr/local/bin -xzf /tmp/dockerize.tar.gz && rm /tmp/dockerize.tar.gz
 
 RUN mkdir -p /var/log
-ARG branch=master
-RUN apt-get -qq update && apt-get install -y -qq git && apt-get install -y --no-install-recommends wget
-RUN git clone --branch ${branch} https://github.com/intrahealth/client-registry /src/
-
 WORKDIR /src/server
-RUN npm install
+# The server reads ../resources relative to server/
+COPY resources/ /src/resources/
+COPY server/ ./
+COPY --from=server-deps /src/server/node_modules ./node_modules
+COPY --from=ui /src/server/gui ./gui
 
-RUN cp /src/server/config/config_docker_template.json /src/server/config/config_docker.json
-RUN cp /src/server/config/config_cicd_template.json /src/server/config/config_cicd.json
+RUN cp config/config_docker_template.json config/config_docker.json \
+    && cp config/config_cicd_template.json config/config_cicd.json
 
 ARG NODE_ENV=docker
 ENV NODE_ENV=$NODE_ENV
-
-ENV DOCKERIZE_VERSION v0.5.0
-RUN wget https://github.com/jwilder/dockerize/releases/download/$DOCKERIZE_VERSION/dockerize-linux-amd64-$DOCKERIZE_VERSION.tar.gz \
-    && tar -C /usr/local/bin -xzvf dockerize-linux-amd64-$DOCKERIZE_VERSION.tar.gz \
-    && rm dockerize-linux-amd64-$DOCKERIZE_VERSION.tar.gz
 
 EXPOSE 3000
 
