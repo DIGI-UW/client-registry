@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    # Don't propose a release until it has been out for two weeks.
+    cooldown:
+      default-days: 14
