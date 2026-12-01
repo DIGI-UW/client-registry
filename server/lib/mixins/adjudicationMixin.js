@@ -69,7 +69,8 @@ const removeRegistryTags = (resource) => {
 
 /**
  * Combines a resubmitted Patient with the version already stored in the client registry. Fields in `submitted`
- * overwrite those in `stored`; fields the submitting system doesn't send are kept.
+ * overwrite those in `stored`; fields the submitting system doesn't send are kept. A list the submitting system sends,
+ * such as `identifier` or `name`, replaces the stored one whole.
  *
  * The registry's own extensions (broken matches, confirmed matches and flag reasons) and tags are always kept, since
  * source systems don't know about them. When the source system sends `extension` or `meta.tag`, its list replaces
@@ -85,7 +86,13 @@ const mergeSubmittedPatient = (stored, submitted) => {
   const submittedExtensions = submitted.extension;
   const submittedTags = submitted.meta && submitted.meta.tag;
 
-  const merged = _.merge(stored, _.omit(submitted, ['extension', 'meta.tag']));
+  // _.merge would pair list entries by position, so a shorter list would overwrite the first few stored entries and
+  // leave the rest
+  const merged = _.mergeWith(stored, _.omit(submitted, ['extension', 'meta.tag']), (storedValue, submittedValue) => {
+    if (Array.isArray(submittedValue)) {
+      return submittedValue;
+    }
+  });
   if (submittedExtensions) {
     merged.extension = _.cloneDeep(submittedExtensions.filter((ext) => !isRegistryExtension(ext))).concat(registryExtensions);
   }
