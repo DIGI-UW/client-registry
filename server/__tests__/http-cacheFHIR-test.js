@@ -8,6 +8,7 @@ jest.mock('../lib/mixins/generalMixin', () => ({
 }));
 
 const http = require('http');
+const axios = require('axios');
 const config = require('../lib/config');
 const generalMixin = require('../lib/mixins/generalMixin');
 const { fhir2ES } = require('../lib/tools/cacheFHIR');
@@ -231,3 +232,37 @@ test('a structure definition without a snapshot stops the sync with true', async
   expect(srv.requests.filter(r => r.path.startsWith('/es'))).toHaveLength(0);
 });
 
+test('an error thrown by the caller after indexing reaches the caller once, not the indexing error handler', async () => {
+  // Records what the promise built on each ES document request rejects with, which also keeps the caller's
+  // error from becoming an unhandled rejection.
+  const rejections = [];
+  const realPost = axios.post;
+  const post = jest.spyOn(axios, 'post').mockImplementation((...args) => {
+    const request = realPost.apply(axios, args);
+    const then = request.then.bind(request);
+    request.then = (...handlers) => {
+      const derived = then(...handlers);
+      derived.catch(err => rejections.push(err));
+      return derived;
+    };
+    return request;
+  });
+  const boom = new Error('thrown by the caller');
+  let calls = 0;
+  try {
+    await new Promise((resolve) => {
+      fhir2ES({ patientsBundle: bundleOf({ resource: patient('p1', ['A']) }) }, () => {
+        calls += 1;
+        resolve();
+        throw boom;
+      });
+    });
+    // give the request's error handler a chance to run the callback again
+    await new Promise(r => setTimeout(r, 100));
+  } finally {
+    post.mockRestore();
+  }
+  expect(calls).toBe(1);
+  expect(rejections).toEqual([boom]);
+  expect(docRequests()).toHaveLength(1);
+});

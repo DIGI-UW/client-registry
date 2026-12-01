@@ -389,6 +389,8 @@ const updateESDocument = (id, index, record, callback) => {
     username: config.get('elastic:username'),
     password: config.get('elastic:password')
   };
+  // The error handler is the second argument to then() so that it only sees request errors, not errors
+  // thrown by the callback (or anything it calls), which would otherwise run the callback a second time.
   axios.post(url, record, { auth }).then(response => {
     logger.info(response.data);
     if (response.data._shards.failed) {
@@ -401,7 +403,7 @@ const updateESDocument = (id, index, record, callback) => {
     } else {
       return callback();
     }
-  }).catch(err => {
+  }, err => {
     if (
       err.response &&
       (err.response.statusText === 'Conflict' || err.response.status === 409)
