@@ -1,0 +1,7 @@
+# Overrides docker-compose.cicd.yml for the e2e suite (server/__tests__/e2e), whose expected matches and scores
+# depend on its own decision rules:
+#   docker compose -f docker-compose.cicd.yml -f docker-compose.e2e.yml up -d
+services:
+  opencr:
+    volumes:
+      - ./server/__tests__/e2e/decisionRules.json:/src/server/config/decisionRules.json:ro

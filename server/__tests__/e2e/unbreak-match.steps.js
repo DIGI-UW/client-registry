@@ -1,22 +1,12 @@
 const URI = require('urijs');
-const https = require('https');
 jest.unmock('axios');
-const fs = require('fs');
-const axios = require("axios");
-const { defineFeature, loadFeature } = require( "jest-cucumber" );
+const axios = require('axios');
+const { defineFeature } = require('jest-cucumber');
+const { clientOptions, feature: loadFeature } = require('./support/client');
 
-const feature = loadFeature("../features/unBreakMatch.feature");
-
-const httpsAgent = new https.Agent({
-  cert: fs.readFileSync('../server/sampleclientcertificates/openmrs_cert.pem'),
-  key: fs.readFileSync('../server/sampleclientcertificates/openmrs_key.pem'),
-  ca: fs.readFileSync('../server/certificates/server_cert.pem'),
-  rejectUnauthorized: false,
-});
+const feature = loadFeature('unBreakMatch.feature');
 const baseURL = 'https://localhost:3000/match';
-const options = {
-  httpsAgent
-};
+const options = clientOptions();
 let response;
 
 defineFeature( feature, test => {

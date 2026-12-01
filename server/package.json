@@ -7,7 +7,7 @@
     "start": "env NODE_ENV=production node --max-old-space-size=8192 lib/app.js",
     "dev": "env NODE_ENV=development node lib/app.js",
     "test": "env NODE_ENV=test jest --testPathIgnorePatterns=__tests__/e2e",
-    "e2e": "env NODE_ENV=test node __tests__/e2e/resetTestData.js && jest --detectOpenHandles --testPathPatterns=__tests__/e2e",
+    "e2e": "env NODE_ENV=test node __tests__/e2e/resetTestData.js && jest --detectOpenHandles --runInBand --testTimeout=60000 --testSequencer=./__tests__/e2e/support/sequencer.js --testPathPatterns=__tests__/e2e",
     "lint": "eslint ."
   },
   "keywords": [
@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@jest/test-sequencer": "^30.5.2",
     "acorn": ">=7.1.1",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",

@@ -269,6 +269,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.14.0(supports-color@7.2.0))
+      '@jest/test-sequencer':
+        specifier: ^30.5.2
+        version: 30.5.2
       eslint:
         specifier: ^10.14.0
         version: 10.14.0(supports-color@7.2.0)
