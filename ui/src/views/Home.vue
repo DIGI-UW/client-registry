@@ -245,18 +245,6 @@ export default {
               ) {
                 continue;
               }
-              let name =
-                entry.resource.name &&
-                entry.resource.name.find(name => name.use === "official");
-              if (!name) {
-                name = {};
-              }
-              let nin = entry.resource.identifier.find(
-                id => id.system === import.meta.env.VUE_APP_SYSTEM_NIN
-              );
-              if (!nin) {
-                nin = {};
-              }
               let clientUserId;
               if (entry.resource.meta && entry.resource.meta.tag) {
                 for (let tag of entry.resource.meta.tag) {

@@ -568,14 +568,14 @@ export default {
                     } else if(!name.given) {
                       name.given = []
                     }
-                  } catch (err) {
+                  } catch {
                     name = { family: "", given: [] };
                   }
                   try {
                     phone = patient.telecom.find(
                       phone => (phone.system = "phone")
                     ).value;
-                  } catch (err) {
+                  } catch {
                     phone = "";
                   }
                   if (
@@ -674,14 +674,14 @@ export default {
                     } else if(!name.given) {
                       name.given = []
                     }
-                  } catch (err) {
+                  } catch {
                     name = { family: "", given: [] };
                   }
                   try {
                     phone = patient.telecom.find(
                       phone => (phone.system = "phone")
                     ).value;
-                  } catch (err) {
+                  } catch {
                     phone = "";
                   }
                   if (

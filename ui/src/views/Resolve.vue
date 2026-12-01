@@ -265,7 +265,8 @@ export default {
       loading: false,
       newIdx: 1,
       headers: [
-        { text: this.cridHeader, value: "uid", sortable: false },
+        // the header.uid slot shows cridHeader, which isn't available yet in data()
+        { text: "CR ID", value: "uid", sortable: false },
         { text: "Source", value: "source" },
         { text: this.$t('source_id') , value: "source_id" },
         { text: this.$t('surname'), value: "family" },

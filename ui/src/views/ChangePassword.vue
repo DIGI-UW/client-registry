@@ -156,7 +156,7 @@ export default {
           this.$refs.form.reset();
         })
         .catch((error) => {
-          let msg = ""
+          let msg
           if (error.response) {
             msg = error.response.data
           } else if (error.request) {
