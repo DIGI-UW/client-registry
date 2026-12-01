@@ -20,7 +20,7 @@ const refreshIndex = (callback) => {
     url,
     auth: {
       username: config.get('elastic:username'),
-      password: config.get('elastic.password'),
+      password: config.get('elastic:password'),
     }
   };
   request.post(options, (err) => {
@@ -204,7 +204,7 @@ const getESDocument = (query, callback) => {
       axios.post(url, query, {
         auth: {
           username: config.get("elastic:username"),
-          password: config.get("elastic.password"),
+          password: config.get('elastic:password'),
         },
       }).then((response) => {
         if(response.data.hits && response.data.hits.hits && Array.isArray(response.data.hits.hits)) {
