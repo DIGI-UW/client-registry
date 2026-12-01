@@ -93,7 +93,7 @@ HTTPS must be used.
 
 Two certificate pairs are required, one pair for the server and one for the client generated from the server's. The existing self-signed server certs use localhost as the CN. This can be seen with the following for any cert:
 ```sh
-$ openssl x509 -in ../../server/certificates/server_cert.pem -text
+$ openssl x509 -in ../../server/serverCertificates/server_cert.pem -text
 ...
         Subject: CN = localhost, O = Client Registry
 ...
@@ -117,20 +117,20 @@ Now it is necessary to create new a new client cert based on the server cert. A 
 ```sh
 openssl req -newkey rsa:4096 -keyout ansible_key.pem -out ansible_csr.pem -nodes -subj "/CN=ansible"
 openssl x509 -req -in ansible_csr.pem -CA server_cert.pem -CAkey server_key.pem -out ansible_cert.pem -set_serial 01 -days 36500
-# requires specifying an export key
-openssl pkcs12 -export -in ansible_cert.pem -inkey ansible_key.pem -out ansible.p12
+# the export password is read from P12_PASSWORD
+openssl pkcs12 -export -in ansible_cert.pem -inkey ansible_key.pem -out ansible.p12 -passout env:P12_PASSWORD
 ```
 
 The client certs can be placed in the existing folder for client certs for convenience.
 ```sh
 # add client certs
-cp ansible_key.pem ../../server/sampleclientcertificates/
-cp ansible_csr.pem ../../server/sampleclientcertificates/
-cp ansible_cert.pem ../../server/sampleclientcertificates/
-cp ansible.p12 ../../server/sampleclientcertificates/
+cp ansible_key.pem ../../server/clientCertificates/
+cp ansible_csr.pem ../../server/clientCertificates/
+cp ansible_cert.pem ../../server/clientCertificates/
+cp ansible.p12 ../../server/clientCertificates/
 ```
 
-> Server certs may also be copied into ../../certificates/ for convenience but this will overwrite the copies and break localhost if the repo is used to upload code to GitHub.
+> Server certs may also be copied into ../../server/serverCertificates/ for convenience but this will overwrite the copies and break localhost if the repo is used to upload code to GitHub.
 
 !!! warning
     To complete the process, server certs need to be placed into the server. This will be done using an Ansible script below.
