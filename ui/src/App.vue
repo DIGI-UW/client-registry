@@ -174,10 +174,13 @@ export default {
             throw err;
           });
         this.getClients();
+        // the counts need a login, so they're only requested once the stored one is confirmed
+        this.countMatchIssues();
+        this.countNewAutoMatches();
+      }, () => {
+        // an expired login leaves access denied until the user logs in again
       });
     }
-    this.countMatchIssues();
-    this.countNewAutoMatches();
   },
   computed: {
     displayActionRequiredBadge() {
