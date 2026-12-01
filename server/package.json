@@ -7,7 +7,8 @@
     "start": "env NODE_ENV=production node --max-old-space-size=8192 lib/app.js",
     "dev": "env NODE_ENV=development node lib/app.js",
     "test": "env NODE_ENV=test jest --testPathIgnorePatterns=__tests__/e2e",
-    "e2e": "env NODE_ENV=test node __tests__/e2e/resetTestData.js && jest --detectOpenHandles --testPathPattern=__tests__/e2e"
+    "e2e": "env NODE_ENV=test node __tests__/e2e/resetTestData.js && jest --detectOpenHandles --testPathPatterns=__tests__/e2e",
+    "lint": "eslint ."
   },
   "keywords": [
     "client registry",
@@ -30,7 +31,7 @@
     "formidable": "^1.2.1",
     "is-json": "^2.0.1",
     "jaro-winkler": "^0.2.8",
-    "jest": "^26.4.2",
+    "jest": "^30.5.2",
     "jsonwebtoken": "^8.5.1",
     "lodash": ">=4.17.21",
     "metaphone": "^1.0.6",
@@ -47,7 +48,7 @@
     "request-promise-native": "^1.0.8",
     "slashes": "^1.0.5",
     "soundex-code": "^1.0.4",
-    "supertest": "^5.0.0-0",
+    "supertest": "^7.3.1",
     "underscore": "^1.9.2",
     "urijs": "^1.19.2",
     "uuid": "^3.3.3",
@@ -56,16 +57,11 @@
     "winston-daily-rotate-file": "^4.4.2"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "acorn": ">=7.1.1",
-    "eslint": "^6.8.0",
-    "eslint-config-airbnb-base": "^14.0.0",
-    "eslint-config-standard": "^14.1.0",
-    "eslint-plugin-import": "^2.20.1",
-    "eslint-plugin-node": "^11.0.0",
-    "eslint-plugin-promise": "^4.2.1",
-    "eslint-plugin-standard": "^4.0.1",
-    "eslint-plugin-vue": "^6.1.2",
-    "jest-cucumber": "^3.0.0",
+    "eslint": "^10.14.0",
+    "globals": "^17.14.0",
+    "jest-cucumber": "^4.5.0",
     "minimist": ">=1.2.2",
     "object-hash": "^2.0.2"
   },

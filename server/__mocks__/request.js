@@ -1,7 +1,7 @@
 'use strict';
 
 const hash = require('object-hash');
-const request = jest.genMockFromModule('request');
+const request = jest.createMockFromModule('request');
 
 let fhirResults = {};
 let fhirErrors = {};
