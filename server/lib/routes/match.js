@@ -302,8 +302,9 @@ router.post('/resolve-match-issue', async(req, res) => {
             FHIRPotentialMatches,
             FHIRConflictsMatches
           }) => {
-            // remove any resolved conflicts
-            FHIRConflictsMatches.entry = FHIRConflictsMatches.entry.filter((entry) => {
+            // Auto matches on a golden record other than the one the reviewer chose are conflicts too, so both
+            // sets go through one filter and whatever remains keeps the record flagged.
+            FHIRConflictsMatches.entry = FHIRConflictsMatches.entry.concat(FHIRAutoMatched.entry).filter((entry) => {
               let needsResolving = true;
               let link;
               if(entry.resource.link) {
@@ -318,25 +319,6 @@ router.post('/resolve-match-issue', async(req, res) => {
               }
               return needsResolving;
             });
-
-            // this checks those that has higher scores but are not linked to this patient
-            FHIRConflictsMatches.entry = FHIRAutoMatched.entry.filter((entry) => {
-              let needsResolving = true;
-              let link;
-              if(entry.resource.link) {
-                link = entry.resource.link[0].other.reference.split('/')[1];
-              }
-              if(finalGoldenId === link) {
-                needsResolving = false;
-              }
-              //if a potential match comes from patient selected for resolving and user decided to remove the flag then dont add this to potential matches
-              if(entry.resource.id === resolvingFrom && removeFlag) {
-                needsResolving = false;
-              }
-              return needsResolving;
-            });
-            // end of removing any resolved potential matches
-            // end of removing resolved conflicts
 
             // remove any resolved potential matches
             FHIRPotentialMatches.entry = FHIRPotentialMatches.entry.filter((entry) => {
