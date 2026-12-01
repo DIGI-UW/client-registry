@@ -7,7 +7,6 @@ jest.mock('../lib/winston', () => ({
   info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn(),
 }));
 jest.unmock('axios');
-jest.unmock('request');
 
 const http = require('http');
 const crypto = require('crypto');

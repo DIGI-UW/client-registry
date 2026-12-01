@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Pins the timestamps written on audit events, provenance, CSV document references and submitted patients. They are
- * checked at an evening time, which shows whether the hour is written in 12- or 24-hour form. The clock is fixed by replacing `Date`,
+ * checked at an evening time so a 12-hour hour (09 instead of 21) would fail. The clock is fixed by replacing `Date`,
  * and expectations are built in local time, so these pass in any time zone.
  */
 const mockClone = (value) => JSON.parse(JSON.stringify(value));
@@ -100,8 +100,7 @@ const offsetAt = (ms) => {
   return `${minutes >= 0 ? '+' : '-'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 };
 const AFTERNOON = new RealDate(2021, 2, 4, 21, 5, 7, 123).getTime();
-// The recorded/date stamps write the hour in 12-hour form without AM/PM, so 21:05 is written as 09:05.
-const AFTERNOON_STAMP = `2021-03-04T09:05:07.123${offsetAt(AFTERNOON)}`;
+const AFTERNOON_STAMP = `2021-03-04T21:05:07.123${offsetAt(AFTERNOON)}`;
 
 const CSV_TAG_SYSTEM = 'http://openclientregistry.org/fhir/tag/csv';
 const CLIENT_TAG_SYSTEM = 'http://openclientregistry.org/fhir/clientid';

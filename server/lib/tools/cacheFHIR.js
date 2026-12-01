@@ -1,7 +1,7 @@
 const axios = require('axios');
 const async = require('async');
 const URI = require('urijs');
-const moment = require('moment');
+const { format, isValid, parseISO } = require('date-fns');
 const fhirpath = require('fhirpath');
 const generalMixin = require('../mixins/generalMixin');
 const fhirWrapper = require('../fhir')();
@@ -442,9 +442,11 @@ const fhir2ES = ({
   lastSync,
   patientsBundle
 }, callback) => {
-  const isValid = moment(lastSync, 'Y-MM-DDTHH:mm:ss').isValid();
-  if (!isValid) {
-    lastSync = moment('1970-01-01').format('Y-MM-DDTHH:mm:ss');
+  // lastSync must be an ISO 8601 date (optionally with time and offset) in extended format, since it is
+  // sent to FHIR as _since unchanged.
+  const validLastSync = typeof lastSync === 'string' && /^\d{4}-\d{2}-\d{2}/.test(lastSync) && isValid(parseISO(lastSync));
+  if (!validLastSync) {
+    lastSync = '1970-01-01T00:00:00';
   }
   let newLastSyncTime;
   const relId = config.get('structureDefinition:reportRelationship');
@@ -512,7 +514,7 @@ const fhir2ES = ({
           }
           getImmediateLinks(orderedResources, links, () => {
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
-              newLastSyncTime = moment().format('Y-MM-DDTHH:mm:ss');
+              newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
               let resourceData = [];
               const promise = new Promise(resolve => {
                 if (

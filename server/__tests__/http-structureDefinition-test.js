@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/tools/structureDefinition.js against a real server.
 jest.unmock('axios');
-jest.unmock('request');
 
 const http = require('http');
 const config = require('../lib/config');

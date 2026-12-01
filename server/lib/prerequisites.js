@@ -1,4 +1,4 @@
-const request = require('request');
+const request = require('./modules/httpRequest');
 const URI = require('urijs');
 const async = require('async');
 const config = require('./config');

@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const URI = require('urijs');
-const moment = require('moment');
+const { format } = require('date-fns');
 const async = require('async');
 const uuid4 = require('uuid/v4');
 const generalMixin = require('../mixins/generalMixin');
@@ -1139,7 +1139,7 @@ router.post('/break-match', (req, res) => {
             code: 'update',
           }],
           action: 'U',
-          recorded: moment().format("YYYY-MM-DDThh:mm:ss.SSSZ"),
+          recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
           agent: [{
             altId: username,
             requestor: true,
@@ -2031,7 +2031,7 @@ router.post('/unbreak-match', (req, res) => {
             code: 'update',
           },
           action: 'U',
-          recorded: moment().format("YYYY-MM-DDThh:mm:ss.SSSZ"),
+          recorded: format(new Date(), "yyyy-MM-dd'T'HH:mm:ss.SSSxxx"),
           agent: [{
             altId: username,
             requestor: true,

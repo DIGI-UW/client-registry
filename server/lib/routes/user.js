@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const request = require('request');
+const request = require('../modules/httpRequest');
 const URI = require("urijs");
 const jwt = require('jsonwebtoken');
 const formidable = require('formidable');

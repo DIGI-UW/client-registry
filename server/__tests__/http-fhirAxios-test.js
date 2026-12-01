@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/modules/fhirAxios.js against a real server, so the axios upgrade can be verified.
 jest.unmock('axios');
-jest.unmock('request');
 
 const http = require('http');
 const config = require('../lib/config');

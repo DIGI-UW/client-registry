@@ -1,6 +1,5 @@
 // Pins the HTTP contract of lib/fhir.js against a real server, so the transport library can be swapped safely.
 jest.unmock('axios');
-jest.unmock('request');
 
 const http = require('http');
 const config = require('../lib/config');

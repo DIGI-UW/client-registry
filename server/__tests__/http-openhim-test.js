@@ -1,14 +1,13 @@
-// Pins openhim-mediator-utils, as OpenCR uses it, against a fake OpenHIM core API that, like openhim-core's
-// default config, only accepts token authentication.
+// Pins lib/modules/openhim against a fake OpenHIM core API that, like openhim-core's default config,
+// only accepts token authentication.
 jest.unmock('axios');
-jest.unmock('request');
 
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
 const path = require('path');
-const openhim = require('openhim-mediator-utils');
+const openhim = require('../lib/modules/openhim');
 
 const USER = 'root@openhim.org';
 const PASSWORD = 'openhim-password';
@@ -85,12 +84,12 @@ describe('registerMediator', () => {
   test('a non-201 response is an error', async () => {
     srv.reply = () => ({ status: 400, body: { error: 'bad' } });
     const err = await register(options(), {});
-    expect(err.message).toBe('Recieved a non-201 response code, the response body was: [object Object]');
+    expect(err.message).toBe('Received a non-201 response code, the response body was: {"error":"bad"}');
   });
 
   test('a wrong password is rejected by OpenHIM and reported as an error', async () => {
     const err = await register(options({ password: 'wrong' }), {});
-    expect(err.message).toBe('Recieved a non-201 response code, the response body was: undefined');
+    expect(err.message).toBe('Received a non-201 response code, the response body was: ""');
     expect(srv.requests[1].authenticated).toBe(false);
   });
 
@@ -129,13 +128,12 @@ describe('fetchConfig', () => {
   test('a non-200 heartbeat is an error', async () => {
     srv.reply = () => ({ status: 404 });
     const [err] = await fetchConfig(options());
-    expect(err.message).toBe('Heartbeat unsuccessful, recieved status code of 404');
+    expect(err.message).toBe('Heartbeat unsuccessful, received status code of 404');
   });
 });
 
 describe('activateHeartbeat', () => {
-  // 0.2.3 only exports the misspelled name
-  afterEach(() => openhim.deactivateHearbeat());
+  afterEach(() => openhim.deactivateHeartbeat());
 
   test('sends authenticated heartbeats on the interval and emits a changed config', async () => {
     srv.reply = () => ({ status: 200, body: srv.requests.filter(r => r.url.endsWith('/heartbeat')).length > 1 ? { changed: true } : 'OK' });
@@ -151,7 +149,7 @@ describe('activateHeartbeat', () => {
     srv.reply = () => ({ status: 500 });
     const emitter = openhim.activateHeartbeat(options(), 20);
     const err = await new Promise(r => emitter.once('error', r));
-    expect(err.message).toBe('Heartbeat unsuccessful, recieved status code of 500');
+    expect(err.message).toBe('Heartbeat unsuccessful, received status code of 500');
   });
 });
 
