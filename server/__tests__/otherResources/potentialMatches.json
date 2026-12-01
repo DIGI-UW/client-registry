@@ -13,6 +13,9 @@
     "phone": "0678 56160",
     "source_id": "patient3",
     "source": "OpenMRS",
+    "sources": [
+      "openmrs"
+    ],
     "scores": {
       "patient1": 2,
       "patient2": 2
@@ -32,6 +35,9 @@
     "phone": "0678 561608",
     "source_id": "patient1",
     "source": "OpenMRS",
+    "sources": [
+      "openmrs"
+    ],
     "scores": {
       "patient2": 3,
       "patient3": 2
@@ -51,6 +57,9 @@
     "phone": "0678 561608",
     "source_id": "patient2",
     "source": "OpenMRS",
+    "sources": [
+      "openmrs"
+    ],
     "scores": {
       "patient1": 3,
       "patient3": 2

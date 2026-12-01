@@ -1195,6 +1195,7 @@ router.get(`/count-new-auto-matches`, (req, res) => {
 
 router.post('/matches', (req, res) => {
   logger.info("Received a request to get all matches");
+  const clientIDURI = URI(config.get("systems:CRBaseURI")).segment('clientid').toString();
   let matchResults = {
     parent: [],
     auto: [],
@@ -1267,17 +1268,14 @@ router.post('/matches', (req, res) => {
       if(name && name.given) {
         given = name.given.join(' ');
       }
-      let clientUserId;
+      // a record has a clientid tag for each system that has submitted it
+      let clientIds = [];
       if (patient.meta && patient.meta.tag) {
-        for (let tag of patient.meta.tag) {
-          if (
-            tag.system === "http://openclientregistry.org/fhir/clientid"
-          ) {
-            clientUserId = tag.code;
-          }
-        }
+        clientIds = patient.meta.tag.filter((tag) => {
+          return tag.system === clientIDURI;
+        }).map((tag) => tag.code);
       }
-      let systemName = generalMixin.getClientDisplayName(clientUserId);
+      let systemName = generalMixin.getClientDisplayName(clientIds[0]);
       let phone = '';
       if(patient.telecom) {
         for(let telecom of patient.telecom) {
@@ -1301,6 +1299,7 @@ router.post('/matches', (req, res) => {
         ouid: goldenLink,
         source_id: validSystem && validSystem.value  ? validSystem.value : null,
         source: systemName ? systemName: null,
+        sources: clientIds,
         scores: {}
       };
 
@@ -1414,6 +1413,7 @@ router.post('/matches', (req, res) => {
 
 router.get('/potential-matches/:id', (req, res) => {
   logger.info("Received a request to get potential matches");
+  const clientIDURI = URI(config.get("systems:CRBaseURI")).segment('clientid').toString();
   let matchResults = [];
   let matchingFailed = false;
   fhirWrapper.getResource({
@@ -1479,17 +1479,14 @@ router.get('/potential-matches/:id', (req, res) => {
       if(name && name.given) {
         given = name.given.join(' ');
       }
-      let clientUserId;
+      // a record has a clientid tag for each system that has submitted it
+      let clientIds = [];
       if (patient.meta && patient.meta.tag) {
-        for (let tag of patient.meta.tag) {
-          if (
-            tag.system === "http://openclientregistry.org/fhir/clientid"
-          ) {
-            clientUserId = tag.code;
-          }
-        }
+        clientIds = patient.meta.tag.filter((tag) => {
+          return tag.system === clientIDURI;
+        }).map((tag) => tag.code);
       }
-      let systemName = generalMixin.getClientDisplayName(clientUserId);
+      let systemName = generalMixin.getClientDisplayName(clientIds[0]);
       let phone = '';
       if(patient.telecom) {
         for(let telecom of patient.telecom) {
@@ -1513,6 +1510,7 @@ router.get('/potential-matches/:id', (req, res) => {
         ouid: goldenLink,
         source_id: validSystem.value,
         source: systemName,
+        sources: clientIds,
         scores: {}
       };
 
@@ -1643,9 +1641,11 @@ router.get(`/get-match-issues`, (req, res) => {
       let matchTag = entry.resource.meta.tag.find((tag) => {
         return tag.system === matchIssuesURI;
       });
-      let clientsTag = entry.resource.meta.tag.find((tag) => {
+      // a record has a clientid tag for each system that has submitted it
+      let clientsTags = entry.resource.meta.tag.filter((tag) => {
         return tag.system === clientIDURI;
       });
+      let clientsTag = clientsTags[0];
       let review = {
         id: entry.resource.id,
         gender: entry.resource.gender,
@@ -1654,9 +1654,12 @@ router.get(`/get-match-issues`, (req, res) => {
         birthDate: entry.resource.birthDate,
         uid: link,
         source: clientsTag.code,
+        sources: clientsTags.map((tag) => tag.code),
         source_id: validSystem.value,
         reason: matchTag.display,
-        reasonCode: matchTag.code
+        reasonCode: matchTag.code,
+        // when the record was last written, as a FHIR tag has no date of its own
+        date: entry.resource.meta.lastUpdated
       };
       reviews.push(review);
     }
@@ -1694,9 +1697,11 @@ router.get(`/get-new-auto-matches`, (req, res) => {
       let matchTag = entry.resource.meta.tag.find((tag) => {
         return tag.system === matchAutoURI;
       });
-      let clientsTag = entry.resource.meta.tag.find((tag) => {
+      // a record has a clientid tag for each system that has submitted it
+      let clientsTags = entry.resource.meta.tag.filter((tag) => {
         return tag.system === clientIDURI;
       });
+      let clientsTag = clientsTags[0];
       let review = {
         id: entry.resource.id,
         gender: entry.resource.gender,
@@ -1705,9 +1710,12 @@ router.get(`/get-new-auto-matches`, (req, res) => {
         birthDate: entry.resource.birthDate,
         uid: link,
         source: clientsTag.code,
+        sources: clientsTags.map((tag) => tag.code),
         source_id: validSystem.value,
         reason: matchTag.display,
-        reasonCode: matchTag.code
+        reasonCode: matchTag.code,
+        // when the record was last written, as a FHIR tag has no date of its own
+        date: entry.resource.meta.lastUpdated
       };
       reviews.push(review);
     }

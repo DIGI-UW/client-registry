@@ -15,6 +15,26 @@ export const generalMixin = {
         }
       })
     },
+    // Comma-separated display names of the systems that submitted a record, given the record (read from its clientid
+    // tags), its list of client ids, or one client id.
+    getSubmittingSystems(source) {
+      let codes = [];
+      if (Array.isArray(source)) {
+        codes = source;
+      } else if (source && typeof source === "object") {
+        codes = ((source.meta && source.meta.tag) || [])
+          .filter((tag) => tag.system === "http://openclientregistry.org/fhir/clientid")
+          .map((tag) => tag.code);
+      } else if (source) {
+        codes = [source];
+      }
+      let names = [];
+      for (let code of codes) {
+        let name = this.getClientDisplayName(code) || code;
+        if (name && names.indexOf(name) === -1) names.push(name);
+      }
+      return names.join(", ");
+    },
     getClientDisplayName(clientid) {
       let clientDet = this.$store.state.clients.find((client) => {
         return client.id === clientid
