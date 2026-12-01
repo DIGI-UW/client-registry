@@ -417,6 +417,33 @@ const performMatch = ({
           });
         }
       }, () => {
+        // The index can still hold a document whose patient is gone from FHIR, for example after a FHIR restore or
+        // before the next sync. If that document wins, the golden record below can't be found and every real auto
+        // match becomes a conflict, so the highest scoring auto match FHIR did return wins instead, preferring one on
+        // the patient's current golden record on a tie, as above.
+        if(resourceID && !fhirMatchResults.entry.find((entry) => entry.resource.id === resourceID)) {
+          const onCurrentGolden = (entry) => (entry.resource.link || []).some((link) => {
+            return link.other && link.other.reference.split('/')[1] === currentGoldenLink;
+          });
+          let best;
+          for (const esmatched of ESMatches) {
+            for (const res of esmatched.autoMatchResults) {
+              const live = fhirMatchResults.entry.find((entry) => entry.resource.id === res['_id']);
+              if (!live) {
+                continue;
+              }
+              const score = parseFloat(res['_score']);
+              const current = Boolean(currentGoldenLink) && onCurrentGolden(live);
+              if (!best || score > best.score || (score === best.score && current && !best.current)) {
+                best = { id: res['_id'], score, current };
+              }
+            }
+          }
+          if (best) {
+            logger.warn('Auto match ' + resourceID + ' is in Elasticsearch but not in FHIR; using auto match ' + best.id + ' instead');
+            resourceID = best.id;
+          }
+        }
         if(resourceID) {
           // get golden id of the resource that had higher score
           let goldenID;

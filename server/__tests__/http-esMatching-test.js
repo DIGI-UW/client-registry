@@ -232,6 +232,63 @@ describe('performMatch', () => {
     expect(srv.requests.filter(r => r.method === 'DELETE')).toHaveLength(0);
   });
 
+  describe('when the top auto match has no patient in FHIR', () => {
+    const golden = id => ({ resourceType: 'Patient', id });
+    const reply = live => (req) => {
+      if (req.path === '/es/patients/_search') return { body: esHits([['stale', 3], ['p-1', 2.5], ['p-2', 2]], 3) };
+      if (req.url.includes('_include')) {
+        return { body: searchBundle(live.flatMap(([id, goldenId]) => [
+          { resource: patient(id, goldenId), search: { mode: 'match' } },
+          { resource: golden(goldenId), search: { mode: 'include' } },
+        ])) };
+      }
+      return { body: searchBundle([]) };
+    };
+
+    test('the highest scoring auto match FHIR returned decides the golden record', async () => {
+      srv.reply = reply([['p-1', 'g-1'], ['p-2', 'g-2']]);
+      const result = await runMatch();
+      expect(ids(result.FHIRAutoMatched)).toEqual(['p-1']);
+      expect(ids(result.FHIRConflictsMatches)).toEqual(['p-2']);
+      expect(ids(result.matchedGoldenRecords)).toEqual(['g-1']);
+    });
+
+    const tiedReply = (req) => {
+      if (req.path === '/es/patients/_search') return { body: esHits([['stale', 3], ['p-1', 2.5], ['p-2', 2.5]], 3) };
+      if (req.url.includes('_include')) {
+        return { body: searchBundle([['p-1', 'g-1'], ['p-2', 'g-cur']].flatMap(([id, goldenId]) => [
+          { resource: patient(id, goldenId), search: { mode: 'match' } },
+          { resource: golden(goldenId), search: { mode: 'include' } },
+        ])) };
+      }
+      return { body: searchBundle([]) };
+    };
+    const matchFrom = (sourceResource, currentGoldenLink) => new Promise(r => performMatch({ sourceResource, ignoreList: [SOURCE.id], currentGoldenLink }, r));
+
+    test('among tied auto matches FHIR returned, one on the current golden record is preferred', async () => {
+      srv.reply = tiedReply;
+      const result = await matchFrom(SOURCE, 'g-cur');
+      expect(ids(result.matchedGoldenRecords)).toEqual(['g-cur']);
+    });
+
+    test('a match a person broke is never the fallback', async () => {
+      srv.reply = reply([['p-1', 'g-1'], ['p-2', 'g-2']]);
+      const broken = { ...SOURCE, extension: [{ url: config.get('systems:brokenMatch:uri'), valueReference: { reference: 'Patient/p-1' } }] };
+      const result = await matchFrom(broken, '');
+      expect(ids(result.matchedGoldenRecords)).toEqual(['g-2']);
+      expect(ids(result.FHIRAutoMatched)).toEqual(['p-2']);
+    });
+
+    test('with no auto match in FHIR, there is no match and the auto hits are reported as conflicts', async () => {
+      srv.reply = reply([]);
+      const result = await runMatch();
+      expect(ids(result.FHIRAutoMatched)).toEqual([]);
+      expect(ids(result.matchedGoldenRecords)).toEqual([]);
+      expect(result.ESMatches[0].autoMatchResults).toEqual([]);
+      expect(result.ESMatches[0].conflictsMatchResults.map(hit => hit._id)).toEqual(['stale', 'p-1', 'p-2']);
+    });
+  });
+
   // Suspected bug: getESDocument reports the error, but performMatch ignores it and returns error: false.
   test('an ES error is swallowed: no FHIR requests and error is false', async () => {
     srv.reply = req => (req.path === '/es/patients/_search' ? { status: 500, body: { error: 'boom' } } : { body: {} });
