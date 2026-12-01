@@ -78,11 +78,19 @@ Clone the repository into a directory of choice.
 git clone https://github.com/intrahealth/client-registry.git
 ```
 
+Build the web interface, which is written to `server/gui`.
+
+```
+cd client-registry/ui
+pnpm install
+pnpm build
+```
+
 Enter the server directory, install node packages.
 
 ```
-cd client-registry/server
-npm install
+cd ../server
+pnpm install
 ```
 
 Copy and edit the configuration file to your liking.

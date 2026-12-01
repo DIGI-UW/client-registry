@@ -24,17 +24,17 @@
       state: present
 
 
-# node and npm
-  - name: Download nodesource script for node v12
+# node and pnpm
+  - name: Download nodesource script for node v24
     get_url:
-      url: https://rpm.nodesource.com/setup_12.x
+      url: https://rpm.nodesource.com/setup_24.x
       dest: $HOME/nodesource.sh
       mode: 0644
       # overwrite
       force: yes
 
 
-  - name: Install nodesource for node 12
+  - name: Install nodesource for node 24
     command: bash $HOME/nodesource.sh
 
 
@@ -44,10 +44,10 @@
       state: present
 
 
-  - name: Ensure npm is latest
-    npm: 
-      name: npm
-      state: present
+  - name: Install pnpm
+    npm:
+      name: pnpm
+      version: 12.17.0
       global: yes
 
 

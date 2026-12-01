@@ -13,7 +13,7 @@
 
 * CPU/RAM: Modern CPUs with 8GB RAM.
 * Java version 8 (1.8). Oracle-licensed Java (requires sign-in) and [AdoptOpenJDK](https://adoptopenjdk.net) (not sign-in required) have been tested.
-* [Node 10](https://nodejs.org/en/download/package-manager) which includes npm.
+* [Node 20 or later](https://nodejs.org/en/download/package-manager) and [pnpm](https://pnpm.io/installation).
 * [git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
 
 ## HAPI FHIR Server CLI
@@ -96,11 +96,19 @@ Clone the repository into a directory of choice.
 git clone https://github.com/intrahealth/client-registry.git
 ```
 
+Build the web interface, which is written to `server/gui`.
+
+```
+cd client-registry/ui
+pnpm install
+pnpm build
+```
+
 Enter the server directory, install node packages.
 
 ```
-cd client-registry/server
-npm install
+cd ../server
+pnpm install
 ```
 
 Copy and edit the configuration file to your liking.
