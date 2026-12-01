@@ -1,2 +1,12 @@
-# modified configs
-config_development.json
+# The opencr image (docker/opencr/Dockerfile) is built from the repository root and needs only these
+*
+!resources
+!server
+!ui
+
+**/node_modules
+server/gui
+# local configs; the image generates its own from the templates
+server/config/config_*.json
+!server/config/config_*_template.json
+!server/config/config_test.json

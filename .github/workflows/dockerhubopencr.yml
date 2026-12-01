@@ -41,10 +41,12 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v7.4.0
         with:
-          context: ./docker/opencr
+          context: .
+          file: ./docker/opencr/Dockerfile
           push: true
           load: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{github.repository}}:latest
+          # a push to main publishes the :main tag (metadata-action only adds :latest for release tags)
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
           cache-to: type=inline
