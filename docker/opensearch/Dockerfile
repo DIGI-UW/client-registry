@@ -1,5 +1,15 @@
-FROM opensearchproject/opensearch:2.1.0
+# OpenSearch with the plugins OpenCR needs: analysis-phonetic and opencr-matching, built from matching-plugin/.
+# Build with matching-plugin/ as the context:
+#   docker build -f docker/opensearch/Dockerfile matching-plugin
+ARG OPENSEARCH_VERSION=2.1.0
 
-RUN /usr/share/opensearch/bin/opensearch-plugin install analysis-phonetic
+FROM eclipse-temurin:21.0.13_9-jdk AS plugin
+ARG OPENSEARCH_VERSION
+WORKDIR /build
+COPY . .
+RUN ./gradlew --no-daemon -q :plugin:distributions -Ptargets=opensearch-${OPENSEARCH_VERSION}
 
-RUN /usr/share/opensearch/bin/opensearch-plugin install --batch https://github.com/DigitalSQR/record-linkage/releases/download/v2.1.0.0/record-linkage.zip
+FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}
+COPY --from=plugin /build/plugin/build/distributions/*.zip /tmp/opencr-matching.zip
+RUN bin/opensearch-plugin install --batch analysis-phonetic \
+ && bin/opensearch-plugin install --batch file:///tmp/opencr-matching.zip

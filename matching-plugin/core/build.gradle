@@ -1,0 +1,28 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api 'info.debatty:java-string-similarity:2.0.0'
+
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.fasterxml.jackson.core:jackson-databind:2.23.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The oldest supported engines (Elasticsearch 7.9, OpenSearch 2.1) run plugins on Java 11.
+tasks.named('compileJava') {
+    options.release = 11
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // The parity cases and engine results live outside the Gradle project so the engine runner can share them.
+    inputs.dir(rootProject.file('parity')).withPropertyName('parity').withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty 'parity.dir', rootProject.file('parity').absolutePath
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'opencr-matching-core'
+}

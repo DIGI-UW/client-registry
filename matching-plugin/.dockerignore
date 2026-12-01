@@ -1,0 +1,5 @@
+# docker/elasticsearch and docker/opensearch build the plugin with this directory as the context.
+.gradle
+build
+*/build
+parity

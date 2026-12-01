@@ -4,11 +4,11 @@
 
 For OpenSearch users:
 
-[analysis-phonetic](https://opensearch.org/docs/latest/install-and-configure/install-opensearch/plugins/#additional-plugins) and [string-similarity](https://github.com/DigitalSQR/record-linkage)
+[analysis-phonetic](https://opensearch.org/docs/latest/install-and-configure/install-opensearch/plugins/#additional-plugins) and opencr-matching (`matching-plugin/` in this repository)
 
 ElasticSearch users:
 
-[analysis-phonetic](https://www.elastic.co/guide/en/elasticsearch/plugins/current/analysis-phonetic.html) and [string-similarity](https://github.com/intrahealth/similarity-scoring)
+[analysis-phonetic](https://www.elastic.co/guide/en/elasticsearch/plugins/current/analysis-phonetic.html) and opencr-matching (`matching-plugin/` in this repository)
 
 If more are required or revisions needed, the recommended approach is to:
 

@@ -34,16 +34,24 @@
       state: present
 
 
-  - name: download string similarity plugin and rename
-    get_url:
-      url: https://github.com/intrahealth/client-registry/blob/master/tools/string-similarity-scoring-0.0.6-es7.6.2.zip?raw=true
-      dest: /home/{{ user }}/string-similarity-scoring-0.0.6-es7.6.2.zip
+# opencr-matching replaces string-similarity-scoring; Elasticsearch will not start with both installed.
+  - elasticsearch_plugin:
+      name: string-similarity-scoring
+      state: absent
+
+
+# The plugin zip is built on the control machine first, from the repository root:
+#   (cd matching-plugin && ./gradlew distributions -Ptargets=elasticsearch-7.6.2)
+  - name: copy the opencr-matching plugin built for this Elasticsearch version
+    copy:
+      src: "{{ lookup('fileglob', playbook_dir + '/../../matching-plugin/plugin/build/distributions/opencr-matching-*-elasticsearch-7.6.2.zip', errors='strict') }}"
+      dest: /home/{{ user }}/opencr-matching-elasticsearch-7.6.2.zip
       mode: '0640'
 
 
   - elasticsearch_plugin:
-      name: string-similarity-scoring
-      src: file:///home/{{ user }}/string-similarity-scoring-0.0.6-es7.6.2.zip
+      name: opencr-matching
+      src: file:///home/{{ user }}/opencr-matching-elasticsearch-7.6.2.zip
       state: present
 
 

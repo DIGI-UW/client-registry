@@ -1,0 +1,5211 @@
+{
+ "engine": "elasticsearch",
+ "version": "7.9.1",
+ "results": {
+  "raw/cosine-similarity/0": {
+   "score": 1
+  },
+  "raw/cosine-similarity/1": {
+   "score": 1
+  },
+  "raw/cosine-similarity/2": {
+   "score": 1
+  },
+  "raw/cosine-similarity/3": {
+   "score": 0
+  },
+  "raw/cosine-similarity/4": {
+   "score": 0
+  },
+  "raw/cosine-similarity/5": {
+   "score": 0.70710677
+  },
+  "raw/cosine-similarity/6": {
+   "score": 0
+  },
+  "raw/cosine-similarity/7": {
+   "score": 0
+  },
+  "raw/cosine-similarity/8": {
+   "score": 0.5477226
+  },
+  "raw/cosine-similarity/9": {
+   "score": 0.5
+  },
+  "raw/cosine-similarity/10": {
+   "score": 1
+  },
+  "raw/cosine-similarity/11": {
+   "score": 1
+  },
+  "raw/cosine-similarity/12": {
+   "score": 0.5
+  },
+  "raw/cosine-similarity/13": {
+   "score": 0.8333333
+  },
+  "raw/cosine-similarity/14": {
+   "score": 0.6708204
+  },
+  "raw/cosine-similarity/15": {
+   "score": 0
+  },
+  "raw/cosine-similarity/16": {
+   "score": 0
+  },
+  "raw/cosine-similarity/17": {
+   "score": 0
+  },
+  "raw/cosine-similarity/18": {
+   "score": 0.6708204
+  },
+  "raw/cosine-similarity/19": {
+   "score": 0.91287094
+  },
+  "raw/cosine-similarity/20": {
+   "score": 0.75
+  },
+  "raw/cosine-similarity/21": {
+   "score": 1
+  },
+  "raw/cosine-similarity/22": {
+   "score": 1
+  },
+  "raw/cosine-similarity/23": {
+   "score": 0.625
+  },
+  "raw/cosine-similarity/24": {
+   "score": 0.75
+  },
+  "raw/cosine-similarity/25": {
+   "score": 0.5
+  },
+  "raw/cosine-similarity/26": {
+   "score": 0.5
+  },
+  "raw/cosine-similarity/27": {
+   "score": 0.625
+  },
+  "raw/cosine-similarity/28": {
+   "score": 0.75
+  },
+  "raw/cosine-similarity/29": {
+   "score": 0.875
+  },
+  "raw/cosine-similarity/30": {
+   "score": 0.28867513
+  },
+  "raw/cosine-similarity/31": {
+   "score": 1
+  },
+  "raw/cosine-similarity/32": {
+   "score": 0
+  },
+  "raw/cosine-similarity/33": {
+   "score": 0
+  },
+  "raw/cosine-similarity/34": {
+   "score": 1
+  },
+  "raw/cosine-similarity/35": {
+   "score": 0
+  },
+  "raw/cosine-similarity/36": {
+   "score": 0
+  },
+  "raw/cosine-similarity/37": {
+   "score": 0.88235295
+  },
+  "raw/cosine-similarity/38": {
+   "score": 0
+  },
+  "raw/dice-similarity/0": {
+   "score": 1
+  },
+  "raw/dice-similarity/1": {
+   "score": 1
+  },
+  "raw/dice-similarity/2": {
+   "score": 1
+  },
+  "raw/dice-similarity/3": {
+   "score": 0
+  },
+  "raw/dice-similarity/4": {
+   "score": 0
+  },
+  "raw/dice-similarity/5": {
+   "score": 0.6666667
+  },
+  "raw/dice-similarity/6": {
+   "score": 0
+  },
+  "raw/dice-similarity/7": {
+   "score": 0
+  },
+  "raw/dice-similarity/8": {
+   "score": 0.54545456
+  },
+  "raw/dice-similarity/9": {
+   "score": 0.5
+  },
+  "raw/dice-similarity/10": {
+   "score": 1
+  },
+  "raw/dice-similarity/11": {
+   "score": 1
+  },
+  "raw/dice-similarity/12": {
+   "score": 0.5
+  },
+  "raw/dice-similarity/13": {
+   "score": 0.8333333
+  },
+  "raw/dice-similarity/14": {
+   "score": 0.6666667
+  },
+  "raw/dice-similarity/15": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 54"
+   }
+  },
+  "raw/dice-similarity/16": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 55"
+   }
+  },
+  "raw/dice-similarity/17": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 56"
+   }
+  },
+  "raw/dice-similarity/18": {
+   "score": 0.6666667
+  },
+  "raw/dice-similarity/19": {
+   "score": 0.90909094
+  },
+  "raw/dice-similarity/20": {
+   "score": 0.75
+  },
+  "raw/dice-similarity/21": {
+   "score": 1
+  },
+  "raw/dice-similarity/22": {
+   "score": 1
+  },
+  "raw/dice-similarity/23": {
+   "score": 0.625
+  },
+  "raw/dice-similarity/24": {
+   "score": 0.75
+  },
+  "raw/dice-similarity/25": {
+   "score": 0.5
+  },
+  "raw/dice-similarity/26": {
+   "score": 0.5
+  },
+  "raw/dice-similarity/27": {
+   "score": 0.625
+  },
+  "raw/dice-similarity/28": {
+   "score": 0.75
+  },
+  "raw/dice-similarity/29": {
+   "score": 0.875
+  },
+  "raw/dice-similarity/30": {
+   "score": 0.2857143
+  },
+  "raw/dice-similarity/31": {
+   "score": 1
+  },
+  "raw/dice-similarity/32": {
+   "score": 0
+  },
+  "raw/dice-similarity/33": {
+   "score": 0
+  },
+  "raw/dice-similarity/34": {
+   "score": 1
+  },
+  "raw/dice-similarity/35": {
+   "score": 0
+  },
+  "raw/dice-similarity/36": {
+   "score": 0
+  },
+  "raw/dice-similarity/37": {
+   "score": 0.88235295
+  },
+  "raw/dice-similarity/38": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/0": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/1": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/2": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/3": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/4": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/5": {
+   "score": 0.5
+  },
+  "raw/jaccard-similarity/6": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/7": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/8": {
+   "score": 0.375
+  },
+  "raw/jaccard-similarity/9": {
+   "score": 0.33333334
+  },
+  "raw/jaccard-similarity/10": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/11": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/12": {
+   "score": 0.33333334
+  },
+  "raw/jaccard-similarity/13": {
+   "score": 0.71428573
+  },
+  "raw/jaccard-similarity/14": {
+   "score": 0.5
+  },
+  "raw/jaccard-similarity/15": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 93"
+   }
+  },
+  "raw/jaccard-similarity/16": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 94"
+   }
+  },
+  "raw/jaccard-similarity/17": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 95"
+   }
+  },
+  "raw/jaccard-similarity/18": {
+   "score": 0.5
+  },
+  "raw/jaccard-similarity/19": {
+   "score": 0.8333333
+  },
+  "raw/jaccard-similarity/20": {
+   "score": 0.6
+  },
+  "raw/jaccard-similarity/21": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/22": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/23": {
+   "score": 0.45454547
+  },
+  "raw/jaccard-similarity/24": {
+   "score": 0.6
+  },
+  "raw/jaccard-similarity/25": {
+   "score": 0.33333334
+  },
+  "raw/jaccard-similarity/26": {
+   "score": 0.33333334
+  },
+  "raw/jaccard-similarity/27": {
+   "score": 0.45454547
+  },
+  "raw/jaccard-similarity/28": {
+   "score": 0.6
+  },
+  "raw/jaccard-similarity/29": {
+   "score": 0.7777778
+  },
+  "raw/jaccard-similarity/30": {
+   "score": 0.16666667
+  },
+  "raw/jaccard-similarity/31": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/32": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/33": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/34": {
+   "score": 1
+  },
+  "raw/jaccard-similarity/35": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/36": {
+   "score": 0
+  },
+  "raw/jaccard-similarity/37": {
+   "score": 0.7894737
+  },
+  "raw/jaccard-similarity/38": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/0": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/1": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/2": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/3": {
+   "score": 0.93333334
+  },
+  "raw/jaro-winkler-similarity/4": {
+   "score": 0.925
+  },
+  "raw/jaro-winkler-similarity/5": {
+   "score": 0.93333334
+  },
+  "raw/jaro-winkler-similarity/6": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/7": {
+   "score": 0.8933333
+  },
+  "raw/jaro-winkler-similarity/8": {
+   "score": 0.97499996
+  },
+  "raw/jaro-winkler-similarity/9": {
+   "score": 0.5833333
+  },
+  "raw/jaro-winkler-similarity/10": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/11": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/12": {
+   "score": 0.8833333
+  },
+  "raw/jaro-winkler-similarity/13": {
+   "score": 0.9166667
+  },
+  "raw/jaro-winkler-similarity/14": {
+   "score": 0.95714283
+  },
+  "raw/jaro-winkler-similarity/15": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/16": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/17": {
+   "score": 0.84999996
+  },
+  "raw/jaro-winkler-similarity/18": {
+   "score": 0.97619045
+  },
+  "raw/jaro-winkler-similarity/19": {
+   "score": 0.9625
+  },
+  "raw/jaro-winkler-similarity/20": {
+   "score": 0.99333334
+  },
+  "raw/jaro-winkler-similarity/21": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/22": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/23": {
+   "score": 0.9666667
+  },
+  "raw/jaro-winkler-similarity/24": {
+   "score": 0.99333334
+  },
+  "raw/jaro-winkler-similarity/25": {
+   "score": 0.98333335
+  },
+  "raw/jaro-winkler-similarity/26": {
+   "score": 0.97333336
+  },
+  "raw/jaro-winkler-similarity/27": {
+   "score": 0.9274074
+  },
+  "raw/jaro-winkler-similarity/28": {
+   "score": 0.7833333
+  },
+  "raw/jaro-winkler-similarity/29": {
+   "score": 0.99333334
+  },
+  "raw/jaro-winkler-similarity/30": {
+   "score": 0.96
+  },
+  "raw/jaro-winkler-similarity/31": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/32": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/33": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/34": {
+   "score": 1
+  },
+  "raw/jaro-winkler-similarity/35": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/36": {
+   "score": 0
+  },
+  "raw/jaro-winkler-similarity/37": {
+   "score": 0.99630654
+  },
+  "raw/jaro-winkler-similarity/38": {
+   "score": 0.47435895
+  },
+  "raw/normalized-levenshtein-similarity/0": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/1": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/2": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/3": {
+   "score": 0.75
+  },
+  "raw/normalized-levenshtein-similarity/4": {
+   "score": 0.5
+  },
+  "raw/normalized-levenshtein-similarity/5": {
+   "score": 0.6666667
+  },
+  "raw/normalized-levenshtein-similarity/6": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/7": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/8": {
+   "score": 0.875
+  },
+  "raw/normalized-levenshtein-similarity/9": {
+   "score": 0.25
+  },
+  "raw/normalized-levenshtein-similarity/10": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/11": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/12": {
+   "score": 0.75
+  },
+  "raw/normalized-levenshtein-similarity/13": {
+   "score": 0.875
+  },
+  "raw/normalized-levenshtein-similarity/14": {
+   "score": 0.85714287
+  },
+  "raw/normalized-levenshtein-similarity/15": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/16": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/17": {
+   "score": 0.5
+  },
+  "raw/normalized-levenshtein-similarity/18": {
+   "score": 0.85714287
+  },
+  "raw/normalized-levenshtein-similarity/19": {
+   "score": 0.875
+  },
+  "raw/normalized-levenshtein-similarity/20": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/21": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/22": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/23": {
+   "score": 0.6
+  },
+  "raw/normalized-levenshtein-similarity/24": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/25": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/26": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/27": {
+   "score": 0.9
+  },
+  "raw/normalized-levenshtein-similarity/28": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/29": {
+   "score": 0.9
+  },
+  "raw/normalized-levenshtein-similarity/30": {
+   "score": 0.8
+  },
+  "raw/normalized-levenshtein-similarity/31": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/32": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/33": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/34": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-similarity/35": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/36": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-similarity/37": {
+   "score": 0.94736844
+  },
+  "raw/normalized-levenshtein-similarity/38": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/0": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/1": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/2": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/3": {
+   "score": 0.75
+  },
+  "raw/normalized-lcs-similarity/4": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-similarity/5": {
+   "score": 0.6666667
+  },
+  "raw/normalized-lcs-similarity/6": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "script score function must not produce negative scores, but got: [-1.0]"
+   }
+  },
+  "raw/normalized-lcs-similarity/7": {
+   "score": 0.6
+  },
+  "raw/normalized-lcs-similarity/8": {
+   "score": 0.875
+  },
+  "raw/normalized-lcs-similarity/9": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/10": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/11": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/12": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-similarity/13": {
+   "score": 0.75
+  },
+  "raw/normalized-lcs-similarity/14": {
+   "score": 0.85714287
+  },
+  "raw/normalized-lcs-similarity/15": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "script score function must not produce negative scores, but got: [-1.0]"
+   }
+  },
+  "raw/normalized-lcs-similarity/16": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/17": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-similarity/18": {
+   "score": 0.85714287
+  },
+  "raw/normalized-lcs-similarity/19": {
+   "score": 0.875
+  },
+  "raw/normalized-lcs-similarity/20": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/21": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/22": {
+   "score": 1
+  },
+  "raw/normalized-lcs-similarity/23": {
+   "score": 0.4
+  },
+  "raw/normalized-lcs-similarity/24": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/25": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/26": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/27": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/28": {
+   "score": 0.6
+  },
+  "raw/normalized-lcs-similarity/29": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/30": {
+   "score": 0.8
+  },
+  "raw/normalized-lcs-similarity/31": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 226"
+   }
+  },
+  "raw/normalized-lcs-similarity/32": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/33": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/34": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 229"
+   }
+  },
+  "raw/normalized-lcs-similarity/35": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/36": {
+   "score": 0
+  },
+  "raw/normalized-lcs-similarity/37": {
+   "score": 0.8947368
+  },
+  "raw/normalized-lcs-similarity/38": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "script score function must not produce negative scores, but got: [-0.9230769230769231]"
+   }
+  },
+  "raw/levenshtein/0": {
+   "score": 0
+  },
+  "raw/levenshtein/1": {
+   "score": 0
+  },
+  "raw/levenshtein/2": {
+   "score": 0
+  },
+  "raw/levenshtein/3": {
+   "score": 1
+  },
+  "raw/levenshtein/4": {
+   "score": 2
+  },
+  "raw/levenshtein/5": {
+   "score": 2
+  },
+  "raw/levenshtein/6": {
+   "score": 4
+  },
+  "raw/levenshtein/7": {
+   "score": 1
+  },
+  "raw/levenshtein/8": {
+   "score": 1
+  },
+  "raw/levenshtein/9": {
+   "score": 6
+  },
+  "raw/levenshtein/10": {
+   "score": 0
+  },
+  "raw/levenshtein/11": {
+   "score": 0
+  },
+  "raw/levenshtein/12": {
+   "score": 1
+  },
+  "raw/levenshtein/13": {
+   "score": 1
+  },
+  "raw/levenshtein/14": {
+   "score": 1
+  },
+  "raw/levenshtein/15": {
+   "score": 1
+  },
+  "raw/levenshtein/16": {
+   "score": 2
+  },
+  "raw/levenshtein/17": {
+   "score": 1
+  },
+  "raw/levenshtein/18": {
+   "score": 1
+  },
+  "raw/levenshtein/19": {
+   "score": 1
+  },
+  "raw/levenshtein/20": {
+   "score": 2
+  },
+  "raw/levenshtein/21": {
+   "score": 0
+  },
+  "raw/levenshtein/22": {
+   "score": 0
+  },
+  "raw/levenshtein/23": {
+   "score": 4
+  },
+  "raw/levenshtein/24": {
+   "score": 2
+  },
+  "raw/levenshtein/25": {
+   "score": 2
+  },
+  "raw/levenshtein/26": {
+   "score": 2
+  },
+  "raw/levenshtein/27": {
+   "score": 1
+  },
+  "raw/levenshtein/28": {
+   "score": 2
+  },
+  "raw/levenshtein/29": {
+   "score": 1
+  },
+  "raw/levenshtein/30": {
+   "score": 2
+  },
+  "raw/levenshtein/31": {
+   "score": 0
+  },
+  "raw/levenshtein/32": {
+   "score": 4
+  },
+  "raw/levenshtein/33": {
+   "score": 4
+  },
+  "raw/levenshtein/34": {
+   "score": 0
+  },
+  "raw/levenshtein/35": {
+   "score": 4
+  },
+  "raw/levenshtein/36": {
+   "score": 4
+  },
+  "raw/levenshtein/37": {
+   "score": 1
+  },
+  "raw/levenshtein/38": {
+   "score": 26
+  },
+  "raw/normalized-levenshtein-distance/0": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/1": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/2": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/3": {
+   "score": 0.25
+  },
+  "raw/normalized-levenshtein-distance/4": {
+   "score": 0.5
+  },
+  "raw/normalized-levenshtein-distance/5": {
+   "score": 0.33333334
+  },
+  "raw/normalized-levenshtein-distance/6": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/7": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/8": {
+   "score": 0.125
+  },
+  "raw/normalized-levenshtein-distance/9": {
+   "score": 0.75
+  },
+  "raw/normalized-levenshtein-distance/10": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/11": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/12": {
+   "score": 0.25
+  },
+  "raw/normalized-levenshtein-distance/13": {
+   "score": 0.125
+  },
+  "raw/normalized-levenshtein-distance/14": {
+   "score": 0.14285715
+  },
+  "raw/normalized-levenshtein-distance/15": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/16": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/17": {
+   "score": 0.5
+  },
+  "raw/normalized-levenshtein-distance/18": {
+   "score": 0.14285715
+  },
+  "raw/normalized-levenshtein-distance/19": {
+   "score": 0.125
+  },
+  "raw/normalized-levenshtein-distance/20": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/21": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/22": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/23": {
+   "score": 0.4
+  },
+  "raw/normalized-levenshtein-distance/24": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/25": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/26": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/27": {
+   "score": 0.1
+  },
+  "raw/normalized-levenshtein-distance/28": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/29": {
+   "score": 0.1
+  },
+  "raw/normalized-levenshtein-distance/30": {
+   "score": 0.2
+  },
+  "raw/normalized-levenshtein-distance/31": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/32": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/33": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/34": {
+   "score": 0
+  },
+  "raw/normalized-levenshtein-distance/35": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/36": {
+   "score": 1
+  },
+  "raw/normalized-levenshtein-distance/37": {
+   "score": 0.05263158
+  },
+  "raw/normalized-levenshtein-distance/38": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/0": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/1": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/2": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/3": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/4": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/5": {
+   "score": 2
+  },
+  "raw/damerau-levenshtein/6": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/7": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/8": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/9": {
+   "score": 6
+  },
+  "raw/damerau-levenshtein/10": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/11": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/12": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/13": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/14": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/15": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/16": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/17": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/18": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/19": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/20": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/21": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/22": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/23": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/24": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/25": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/26": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/27": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/28": {
+   "score": 2
+  },
+  "raw/damerau-levenshtein/29": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/30": {
+   "score": 2
+  },
+  "raw/damerau-levenshtein/31": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/32": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/33": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/34": {
+   "score": 0
+  },
+  "raw/damerau-levenshtein/35": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/36": {
+   "score": 4
+  },
+  "raw/damerau-levenshtein/37": {
+   "score": 1
+  },
+  "raw/damerau-levenshtein/38": {
+   "score": 25
+  },
+  "raw/optimal-string-alignment/0": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/1": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/2": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/3": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/4": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/5": {
+   "score": 2
+  },
+  "raw/optimal-string-alignment/6": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/7": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/8": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/9": {
+   "score": 6
+  },
+  "raw/optimal-string-alignment/10": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/11": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/12": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/13": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/14": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/15": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/16": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/17": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/18": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/19": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/20": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/21": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/22": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/23": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/24": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/25": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/26": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/27": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/28": {
+   "score": 2
+  },
+  "raw/optimal-string-alignment/29": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/30": {
+   "score": 2
+  },
+  "raw/optimal-string-alignment/31": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/32": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/33": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/34": {
+   "score": 0
+  },
+  "raw/optimal-string-alignment/35": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/36": {
+   "score": 4
+  },
+  "raw/optimal-string-alignment/37": {
+   "score": 1
+  },
+  "raw/optimal-string-alignment/38": {
+   "score": 25
+  },
+  "raw/jaro-winkler-distance/0": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/1": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/2": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/3": {
+   "score": 0.06666665
+  },
+  "raw/jaro-winkler-distance/4": {
+   "score": 0.07499998
+  },
+  "raw/jaro-winkler-distance/5": {
+   "score": 0.06666666
+  },
+  "raw/jaro-winkler-distance/6": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/7": {
+   "score": 0.10666671
+  },
+  "raw/jaro-winkler-distance/8": {
+   "score": 0.025000012
+  },
+  "raw/jaro-winkler-distance/9": {
+   "score": 0.4166667
+  },
+  "raw/jaro-winkler-distance/10": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/11": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/12": {
+   "score": 0.11666668
+  },
+  "raw/jaro-winkler-distance/13": {
+   "score": 0.08333331
+  },
+  "raw/jaro-winkler-distance/14": {
+   "score": 0.04285714
+  },
+  "raw/jaro-winkler-distance/15": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/16": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/17": {
+   "score": 0.15000002
+  },
+  "raw/jaro-winkler-distance/18": {
+   "score": 0.023809522
+  },
+  "raw/jaro-winkler-distance/19": {
+   "score": 0.037500016
+  },
+  "raw/jaro-winkler-distance/20": {
+   "score": 0.0066666603
+  },
+  "raw/jaro-winkler-distance/21": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/22": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/23": {
+   "score": 0.03333333
+  },
+  "raw/jaro-winkler-distance/24": {
+   "score": 0.0066666603
+  },
+  "raw/jaro-winkler-distance/25": {
+   "score": 0.01666665
+  },
+  "raw/jaro-winkler-distance/26": {
+   "score": 0.026666641
+  },
+  "raw/jaro-winkler-distance/27": {
+   "score": 0.072592616
+  },
+  "raw/jaro-winkler-distance/28": {
+   "score": 0.2166667
+  },
+  "raw/jaro-winkler-distance/29": {
+   "score": 0.0066666664
+  },
+  "raw/jaro-winkler-distance/30": {
+   "score": 0.04
+  },
+  "raw/jaro-winkler-distance/31": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/32": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/33": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/34": {
+   "score": 0
+  },
+  "raw/jaro-winkler-distance/35": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/36": {
+   "score": 1
+  },
+  "raw/jaro-winkler-distance/37": {
+   "score": 0.0036934488
+  },
+  "raw/jaro-winkler-distance/38": {
+   "score": 0.5256411
+  },
+  "raw/longest-common-subsequence/0": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/1": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/2": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/3": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/4": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/5": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/6": {
+   "score": 8
+  },
+  "raw/longest-common-subsequence/7": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/8": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/9": {
+   "score": 8
+  },
+  "raw/longest-common-subsequence/10": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/11": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/12": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/13": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/14": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/15": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/16": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/17": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/18": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/19": {
+   "score": 1
+  },
+  "raw/longest-common-subsequence/20": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/21": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/22": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/23": {
+   "score": 6
+  },
+  "raw/longest-common-subsequence/24": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/25": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/26": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/27": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/28": {
+   "score": 4
+  },
+  "raw/longest-common-subsequence/29": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/30": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/31": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/32": {
+   "score": 4
+  },
+  "raw/longest-common-subsequence/33": {
+   "score": 4
+  },
+  "raw/longest-common-subsequence/34": {
+   "score": 0
+  },
+  "raw/longest-common-subsequence/35": {
+   "score": 4
+  },
+  "raw/longest-common-subsequence/36": {
+   "score": 4
+  },
+  "raw/longest-common-subsequence/37": {
+   "score": 2
+  },
+  "raw/longest-common-subsequence/38": {
+   "score": 50
+  },
+  "raw/normalized-lcs-distance/0": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/1": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/2": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/3": {
+   "score": 0.25
+  },
+  "raw/normalized-lcs-distance/4": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-distance/5": {
+   "score": 0.33333334
+  },
+  "raw/normalized-lcs-distance/6": {
+   "score": 2
+  },
+  "raw/normalized-lcs-distance/7": {
+   "score": 0.4
+  },
+  "raw/normalized-lcs-distance/8": {
+   "score": 0.125
+  },
+  "raw/normalized-lcs-distance/9": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/10": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/11": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/12": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-distance/13": {
+   "score": 0.25
+  },
+  "raw/normalized-lcs-distance/14": {
+   "score": 0.14285715
+  },
+  "raw/normalized-lcs-distance/15": {
+   "score": 2
+  },
+  "raw/normalized-lcs-distance/16": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/17": {
+   "score": 0.5
+  },
+  "raw/normalized-lcs-distance/18": {
+   "score": 0.14285715
+  },
+  "raw/normalized-lcs-distance/19": {
+   "score": 0.125
+  },
+  "raw/normalized-lcs-distance/20": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/21": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/22": {
+   "score": 0
+  },
+  "raw/normalized-lcs-distance/23": {
+   "score": 0.6
+  },
+  "raw/normalized-lcs-distance/24": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/25": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/26": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/27": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/28": {
+   "score": 0.4
+  },
+  "raw/normalized-lcs-distance/29": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/30": {
+   "score": 0.2
+  },
+  "raw/normalized-lcs-distance/31": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 499"
+   }
+  },
+  "raw/normalized-lcs-distance/32": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/33": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/34": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 502"
+   }
+  },
+  "raw/normalized-lcs-distance/35": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/36": {
+   "score": 1
+  },
+  "raw/normalized-lcs-distance/37": {
+   "score": 0.10526316
+  },
+  "raw/normalized-lcs-distance/38": {
+   "score": 1.9230769
+  },
+  "raw/metric-lcs/0": {
+   "score": 0
+  },
+  "raw/metric-lcs/1": {
+   "score": 0
+  },
+  "raw/metric-lcs/2": {
+   "score": 0
+  },
+  "raw/metric-lcs/3": {
+   "score": 0.25
+  },
+  "raw/metric-lcs/4": {
+   "score": 0.25
+  },
+  "raw/metric-lcs/5": {
+   "score": 0.33333334
+  },
+  "raw/metric-lcs/6": {
+   "score": 1
+  },
+  "raw/metric-lcs/7": {
+   "score": 0.2
+  },
+  "raw/metric-lcs/8": {
+   "score": 0.125
+  },
+  "raw/metric-lcs/9": {
+   "score": 0.5
+  },
+  "raw/metric-lcs/10": {
+   "score": 0
+  },
+  "raw/metric-lcs/11": {
+   "score": 0
+  },
+  "raw/metric-lcs/12": {
+   "score": 0.25
+  },
+  "raw/metric-lcs/13": {
+   "score": 0.125
+  },
+  "raw/metric-lcs/14": {
+   "score": 0.14285715
+  },
+  "raw/metric-lcs/15": {
+   "score": 1
+  },
+  "raw/metric-lcs/16": {
+   "score": 0.5
+  },
+  "raw/metric-lcs/17": {
+   "score": 0.5
+  },
+  "raw/metric-lcs/18": {
+   "score": 0.14285715
+  },
+  "raw/metric-lcs/19": {
+   "score": 0.125
+  },
+  "raw/metric-lcs/20": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/21": {
+   "score": 0
+  },
+  "raw/metric-lcs/22": {
+   "score": 0
+  },
+  "raw/metric-lcs/23": {
+   "score": 0.3
+  },
+  "raw/metric-lcs/24": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/25": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/26": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/27": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/28": {
+   "score": 0.2
+  },
+  "raw/metric-lcs/29": {
+   "score": 0.1
+  },
+  "raw/metric-lcs/30": {
+   "score": 0.2
+  },
+  "raw/metric-lcs/31": {
+   "score": 0
+  },
+  "raw/metric-lcs/32": {
+   "score": 1
+  },
+  "raw/metric-lcs/33": {
+   "score": 1
+  },
+  "raw/metric-lcs/34": {
+   "score": 0
+  },
+  "raw/metric-lcs/35": {
+   "score": 1
+  },
+  "raw/metric-lcs/36": {
+   "score": 1
+  },
+  "raw/metric-lcs/37": {
+   "score": 0.05263158
+  },
+  "raw/metric-lcs/38": {
+   "score": 0.96153843
+  },
+  "raw/ngram/0": {
+   "score": 0
+  },
+  "raw/ngram/1": {
+   "score": 0
+  },
+  "raw/ngram/2": {
+   "score": 0
+  },
+  "raw/ngram/3": {
+   "score": 0.375
+  },
+  "raw/ngram/4": {
+   "score": 0.5
+  },
+  "raw/ngram/5": {
+   "score": 0.33333334
+  },
+  "raw/ngram/6": {
+   "score": 1
+  },
+  "raw/ngram/7": {
+   "score": 0.2
+  },
+  "raw/ngram/8": {
+   "score": 0.1875
+  },
+  "raw/ngram/9": {
+   "score": 0.8125
+  },
+  "raw/ngram/10": {
+   "score": 0
+  },
+  "raw/ngram/11": {
+   "score": 0
+  },
+  "raw/ngram/12": {
+   "score": 0.125
+  },
+  "raw/ngram/13": {
+   "score": 0.1875
+  },
+  "raw/ngram/14": {
+   "score": 0.21428572
+  },
+  "raw/ngram/15": {
+   "score": 0
+  },
+  "raw/ngram/16": {
+   "score": 1
+  },
+  "raw/ngram/17": {
+   "score": 0.5
+  },
+  "raw/ngram/18": {
+   "score": 0.14285715
+  },
+  "raw/ngram/19": {
+   "score": 0.125
+  },
+  "raw/ngram/20": {
+   "score": 0.15
+  },
+  "raw/ngram/21": {
+   "score": 0
+  },
+  "raw/ngram/22": {
+   "score": 0
+  },
+  "raw/ngram/23": {
+   "score": 0.35
+  },
+  "raw/ngram/24": {
+   "score": 0.15
+  },
+  "raw/ngram/25": {
+   "score": 0.2
+  },
+  "raw/ngram/26": {
+   "score": 0.2
+  },
+  "raw/ngram/27": {
+   "score": 0.1
+  },
+  "raw/ngram/28": {
+   "score": 0.25
+  },
+  "raw/ngram/29": {
+   "score": 0.05
+  },
+  "raw/ngram/30": {
+   "score": 0.3
+  },
+  "raw/ngram/31": {
+   "score": 0
+  },
+  "raw/ngram/32": {
+   "score": 1
+  },
+  "raw/ngram/33": {
+   "score": 1
+  },
+  "raw/ngram/34": {
+   "score": 0
+  },
+  "raw/ngram/35": {
+   "score": 1
+  },
+  "raw/ngram/36": {
+   "score": 1
+  },
+  "raw/ngram/37": {
+   "score": 0.05263158
+  },
+  "raw/ngram/38": {
+   "score": 1
+  },
+  "raw/qgram/0": {
+   "score": 0
+  },
+  "raw/qgram/1": {
+   "score": 0
+  },
+  "raw/qgram/2": {
+   "score": 0
+  },
+  "raw/qgram/3": {
+   "score": 3
+  },
+  "raw/qgram/4": {
+   "score": 4
+  },
+  "raw/qgram/5": {
+   "score": 2
+  },
+  "raw/qgram/6": {
+   "score": 4
+  },
+  "raw/qgram/7": {
+   "score": 6
+  },
+  "raw/qgram/8": {
+   "score": 5
+  },
+  "raw/qgram/9": {
+   "score": 6
+  },
+  "raw/qgram/10": {
+   "score": 0
+  },
+  "raw/qgram/11": {
+   "score": 0
+  },
+  "raw/qgram/12": {
+   "score": 2
+  },
+  "raw/qgram/13": {
+   "score": 2
+  },
+  "raw/qgram/14": {
+   "score": 3
+  },
+  "raw/qgram/15": {
+   "score": 0
+  },
+  "raw/qgram/16": {
+   "score": 0
+  },
+  "raw/qgram/17": {
+   "score": 0
+  },
+  "raw/qgram/18": {
+   "score": 3
+  },
+  "raw/qgram/19": {
+   "score": 1
+  },
+  "raw/qgram/20": {
+   "score": 4
+  },
+  "raw/qgram/21": {
+   "score": 0
+  },
+  "raw/qgram/22": {
+   "score": 0
+  },
+  "raw/qgram/23": {
+   "score": 6
+  },
+  "raw/qgram/24": {
+   "score": 4
+  },
+  "raw/qgram/25": {
+   "score": 8
+  },
+  "raw/qgram/26": {
+   "score": 8
+  },
+  "raw/qgram/27": {
+   "score": 6
+  },
+  "raw/qgram/28": {
+   "score": 4
+  },
+  "raw/qgram/29": {
+   "score": 2
+  },
+  "raw/qgram/30": {
+   "score": 10
+  },
+  "raw/qgram/31": {
+   "score": 0
+  },
+  "raw/qgram/32": {
+   "score": 2
+  },
+  "raw/qgram/33": {
+   "score": 2
+  },
+  "raw/qgram/34": {
+   "score": 0
+  },
+  "raw/qgram/35": {
+   "score": 2
+  },
+  "raw/qgram/36": {
+   "score": 2
+  },
+  "raw/qgram/37": {
+   "score": 4
+  },
+  "raw/qgram/38": {
+   "score": 48
+  },
+  "raw/cosine-distance/0": {
+   "score": 0
+  },
+  "raw/cosine-distance/1": {
+   "score": 0
+  },
+  "raw/cosine-distance/2": {
+   "score": 0
+  },
+  "raw/cosine-distance/3": {
+   "score": 1
+  },
+  "raw/cosine-distance/4": {
+   "score": 1
+  },
+  "raw/cosine-distance/5": {
+   "score": 0.29289323
+  },
+  "raw/cosine-distance/6": {
+   "score": 1
+  },
+  "raw/cosine-distance/7": {
+   "score": 1
+  },
+  "raw/cosine-distance/8": {
+   "score": 0.45227745
+  },
+  "raw/cosine-distance/9": {
+   "score": 0.5
+  },
+  "raw/cosine-distance/10": {
+   "score": 0
+  },
+  "raw/cosine-distance/11": {
+   "score": 0
+  },
+  "raw/cosine-distance/12": {
+   "score": 0.5
+  },
+  "raw/cosine-distance/13": {
+   "score": 0.16666667
+  },
+  "raw/cosine-distance/14": {
+   "score": 0.3291796
+  },
+  "raw/cosine-distance/15": {
+   "score": 1
+  },
+  "raw/cosine-distance/16": {
+   "score": 1
+  },
+  "raw/cosine-distance/17": {
+   "score": 1
+  },
+  "raw/cosine-distance/18": {
+   "score": 0.3291796
+  },
+  "raw/cosine-distance/19": {
+   "score": 0.08712907
+  },
+  "raw/cosine-distance/20": {
+   "score": 0.25
+  },
+  "raw/cosine-distance/21": {
+   "score": 0
+  },
+  "raw/cosine-distance/22": {
+   "score": 0
+  },
+  "raw/cosine-distance/23": {
+   "score": 0.375
+  },
+  "raw/cosine-distance/24": {
+   "score": 0.25
+  },
+  "raw/cosine-distance/25": {
+   "score": 0.5
+  },
+  "raw/cosine-distance/26": {
+   "score": 0.5
+  },
+  "raw/cosine-distance/27": {
+   "score": 0.375
+  },
+  "raw/cosine-distance/28": {
+   "score": 0.25
+  },
+  "raw/cosine-distance/29": {
+   "score": 0.125
+  },
+  "raw/cosine-distance/30": {
+   "score": 0.7113249
+  },
+  "raw/cosine-distance/31": {
+   "score": 0
+  },
+  "raw/cosine-distance/32": {
+   "score": 1
+  },
+  "raw/cosine-distance/33": {
+   "score": 1
+  },
+  "raw/cosine-distance/34": {
+   "score": 0
+  },
+  "raw/cosine-distance/35": {
+   "score": 1
+  },
+  "raw/cosine-distance/36": {
+   "score": 1
+  },
+  "raw/cosine-distance/37": {
+   "score": 0.11764706
+  },
+  "raw/cosine-distance/38": {
+   "score": 1
+  },
+  "raw/dice-distance/0": {
+   "score": 0
+  },
+  "raw/dice-distance/1": {
+   "score": 0
+  },
+  "raw/dice-distance/2": {
+   "score": 0
+  },
+  "raw/dice-distance/3": {
+   "score": 1
+  },
+  "raw/dice-distance/4": {
+   "score": 1
+  },
+  "raw/dice-distance/5": {
+   "score": 0.33333334
+  },
+  "raw/dice-distance/6": {
+   "score": 1
+  },
+  "raw/dice-distance/7": {
+   "score": 1
+  },
+  "raw/dice-distance/8": {
+   "score": 0.45454547
+  },
+  "raw/dice-distance/9": {
+   "score": 0.5
+  },
+  "raw/dice-distance/10": {
+   "score": 0
+  },
+  "raw/dice-distance/11": {
+   "score": 0
+  },
+  "raw/dice-distance/12": {
+   "score": 0.5
+  },
+  "raw/dice-distance/13": {
+   "score": 0.16666667
+  },
+  "raw/dice-distance/14": {
+   "score": 0.33333334
+  },
+  "raw/dice-distance/15": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 678"
+   }
+  },
+  "raw/dice-distance/16": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 679"
+   }
+  },
+  "raw/dice-distance/17": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 680"
+   }
+  },
+  "raw/dice-distance/18": {
+   "score": 0.33333334
+  },
+  "raw/dice-distance/19": {
+   "score": 0.09090909
+  },
+  "raw/dice-distance/20": {
+   "score": 0.25
+  },
+  "raw/dice-distance/21": {
+   "score": 0
+  },
+  "raw/dice-distance/22": {
+   "score": 0
+  },
+  "raw/dice-distance/23": {
+   "score": 0.375
+  },
+  "raw/dice-distance/24": {
+   "score": 0.25
+  },
+  "raw/dice-distance/25": {
+   "score": 0.5
+  },
+  "raw/dice-distance/26": {
+   "score": 0.5
+  },
+  "raw/dice-distance/27": {
+   "score": 0.375
+  },
+  "raw/dice-distance/28": {
+   "score": 0.25
+  },
+  "raw/dice-distance/29": {
+   "score": 0.125
+  },
+  "raw/dice-distance/30": {
+   "score": 0.71428573
+  },
+  "raw/dice-distance/31": {
+   "score": 0
+  },
+  "raw/dice-distance/32": {
+   "score": 1
+  },
+  "raw/dice-distance/33": {
+   "score": 1
+  },
+  "raw/dice-distance/34": {
+   "score": 0
+  },
+  "raw/dice-distance/35": {
+   "score": 1
+  },
+  "raw/dice-distance/36": {
+   "score": 1
+  },
+  "raw/dice-distance/37": {
+   "score": 0.11764706
+  },
+  "raw/dice-distance/38": {
+   "score": 1
+  },
+  "raw/jaccard-distance/0": {
+   "score": 0
+  },
+  "raw/jaccard-distance/1": {
+   "score": 0
+  },
+  "raw/jaccard-distance/2": {
+   "score": 0
+  },
+  "raw/jaccard-distance/3": {
+   "score": 1
+  },
+  "raw/jaccard-distance/4": {
+   "score": 1
+  },
+  "raw/jaccard-distance/5": {
+   "score": 0.5
+  },
+  "raw/jaccard-distance/6": {
+   "score": 1
+  },
+  "raw/jaccard-distance/7": {
+   "score": 1
+  },
+  "raw/jaccard-distance/8": {
+   "score": 0.625
+  },
+  "raw/jaccard-distance/9": {
+   "score": 0.6666667
+  },
+  "raw/jaccard-distance/10": {
+   "score": 0
+  },
+  "raw/jaccard-distance/11": {
+   "score": 0
+  },
+  "raw/jaccard-distance/12": {
+   "score": 0.6666667
+  },
+  "raw/jaccard-distance/13": {
+   "score": 0.2857143
+  },
+  "raw/jaccard-distance/14": {
+   "score": 0.5
+  },
+  "raw/jaccard-distance/15": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 717"
+   }
+  },
+  "raw/jaccard-distance/16": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 718"
+   }
+  },
+  "raw/jaccard-distance/17": {
+   "error": {
+    "type": "exception",
+    "reason": "function score query returned an invalid score: NaN for doc: 719"
+   }
+  },
+  "raw/jaccard-distance/18": {
+   "score": 0.5
+  },
+  "raw/jaccard-distance/19": {
+   "score": 0.16666667
+  },
+  "raw/jaccard-distance/20": {
+   "score": 0.4
+  },
+  "raw/jaccard-distance/21": {
+   "score": 0
+  },
+  "raw/jaccard-distance/22": {
+   "score": 0
+  },
+  "raw/jaccard-distance/23": {
+   "score": 0.54545456
+  },
+  "raw/jaccard-distance/24": {
+   "score": 0.4
+  },
+  "raw/jaccard-distance/25": {
+   "score": 0.6666667
+  },
+  "raw/jaccard-distance/26": {
+   "score": 0.6666667
+  },
+  "raw/jaccard-distance/27": {
+   "score": 0.54545456
+  },
+  "raw/jaccard-distance/28": {
+   "score": 0.4
+  },
+  "raw/jaccard-distance/29": {
+   "score": 0.22222222
+  },
+  "raw/jaccard-distance/30": {
+   "score": 0.8333333
+  },
+  "raw/jaccard-distance/31": {
+   "score": 0
+  },
+  "raw/jaccard-distance/32": {
+   "score": 1
+  },
+  "raw/jaccard-distance/33": {
+   "score": 1
+  },
+  "raw/jaccard-distance/34": {
+   "score": 0
+  },
+  "raw/jaccard-distance/35": {
+   "score": 1
+  },
+  "raw/jaccard-distance/36": {
+   "score": 1
+  },
+  "raw/jaccard-distance/37": {
+   "score": 0.21052632
+  },
+  "raw/jaccard-distance/38": {
+   "score": 1
+  },
+  "raw/dateDamerau/0": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/1": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/2": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/3": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/4": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/5": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/6": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/7": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/8": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/9": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/10": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/11": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/12": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/13": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/14": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/15": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/16": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/17": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/18": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/19": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/20": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/21": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/22": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/23": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/24": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/25": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/26": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/27": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/28": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/29": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/30": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/31": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/32": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/33": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/34": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/35": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/36": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/37": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/dateDamerau/38": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [dateDamerau] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/0": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/1": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/2": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/3": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/4": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/5": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/6": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/7": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/8": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/9": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/10": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/11": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/12": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/13": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/14": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/15": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/16": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/17": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/18": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/19": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/20": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/21": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/22": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/23": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/24": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/25": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/26": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/27": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/28": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/29": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/30": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/31": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/32": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/33": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/34": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/35": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/36": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/37": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/ratcliff-obershelp/38": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [ratcliff-obershelp] is not supported."
+   }
+  },
+  "raw/no-such-matcher/0": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/1": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/2": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/3": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/4": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/5": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/6": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/7": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/8": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/9": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/10": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/11": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/12": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/13": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/14": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/15": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/16": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/17": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/18": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/19": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/20": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/21": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/22": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/23": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/24": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/25": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/26": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/27": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/28": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/29": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/30": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/31": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/32": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/33": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/34": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/35": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/36": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/37": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "raw/no-such-matcher/38": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "The matcher [no-such-matcher] is not supported."
+   }
+  },
+  "source/0": {
+   "score": 1
+  },
+  "source/1": {
+   "score": 0.33333334
+  },
+  "source/2": {
+   "score": 1
+  },
+  "source/3": {
+   "score": 0.33333334
+  },
+  "source/4": {
+   "score": 1
+  },
+  "source/5": {
+   "score": 0.5
+  },
+  "source/6": {
+   "score": 1
+  },
+  "source/7": {
+   "score": 1
+  },
+  "source/8": {
+   "score": 0
+  },
+  "source/9": {
+   "score": 1
+  },
+  "source/10": {
+   "score": 0
+  },
+  "source/11": {
+   "score": 1
+  },
+  "source/12": {
+   "score": 1
+  },
+  "null/sum/unset/unset/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/unset/unset/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/unset/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/unset/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/unset/unset/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/unset/unset/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/unset/unset/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/unset/unset/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/off/unset/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/off/unset/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/off/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/unset/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/off/unset/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/off/unset/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/off/unset/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/off/off/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/off/off/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/off/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/off/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/off/off/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/off/off/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/off/off/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/off/conservative/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/off/conservative/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/off/conservative/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/off/greedy/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/off/greedy/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/off/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/greedy/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/off/greedy/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/off/greedy/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/off/greedy/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/off/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/off/moderate/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/off/moderate/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/conservative/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/unset/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/unset/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/off/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/conservative/off/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/off/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/off/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/off/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/off/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/conservative/conservative/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/conservative/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/conservative/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/greedy/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/conservative/greedy/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/greedy/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/greedy/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/greedy/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/greedy/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/conservative/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/conservative/moderate/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/conservative/moderate/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/unset/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/greedy/unset/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/unset/query-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/unset/doc-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/unset/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/unset/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/unset/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/unset/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/off/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/greedy/off/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/off/query-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/off/doc-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/off/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/off/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/off/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/off/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/conservative/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/greedy/conservative/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/conservative/query-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/conservative/doc-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/conservative/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/conservative/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/conservative/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/conservative/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/greedy/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/greedy/greedy/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/greedy/query-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/greedy/doc-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/greedy/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/greedy/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/greedy/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/greedy/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/moderate/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/greedy/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/moderate/query-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/moderate/doc-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/moderate/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/moderate/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/greedy/moderate/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/greedy/moderate/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/moderate/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/unset/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/unset/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/off/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/moderate/off/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/off/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/off/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/off/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/off/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/moderate/conservative/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/conservative/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/conservative/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/greedy/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/moderate/greedy/both-empty": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/greedy/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/greedy/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/greedy/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/greedy/doc-null": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/neither-empty": {
+   "score": 1.8266666
+  },
+  "null/sum/moderate/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/doc-whitespace": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/both-whitespace": {
+   "score": 1.8933333
+  },
+  "null/sum/moderate/moderate/doc-missing": {
+   "score": 0.8933333
+  },
+  "null/sum/moderate/moderate/doc-null": {
+   "score": 0.8933333
+  },
+  "null/multiply/unset/unset/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/unset/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/unset/unset/query-empty": {
+   "score": 0
+  },
+  "null/multiply/unset/unset/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/unset/unset/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/unset/unset/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/unset/unset/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/unset/unset/doc-null": {
+   "score": 0
+  },
+  "null/multiply/off/unset/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/off/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/unset/query-empty": {
+   "score": 0
+  },
+  "null/multiply/off/unset/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/off/unset/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/off/unset/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/unset/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/off/unset/doc-null": {
+   "score": 0
+  },
+  "null/multiply/off/off/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/off/off/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/off/query-empty": {
+   "score": 0
+  },
+  "null/multiply/off/off/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/off/off/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/off/off/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/off/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/off/off/doc-null": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/off/conservative/both-empty": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/query-empty": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/conservative/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/off/conservative/doc-null": {
+   "score": 0
+  },
+  "null/multiply/off/greedy/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/off/greedy/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/greedy/query-empty": {
+   "score": 0
+  },
+  "null/multiply/off/greedy/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/off/greedy/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/off/greedy/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/greedy/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/off/greedy/doc-null": {
+   "score": 0
+  },
+  "null/multiply/off/moderate/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/off/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/moderate/query-empty": {
+   "score": 0
+  },
+  "null/multiply/off/moderate/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/off/moderate/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/off/moderate/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/off/moderate/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/off/moderate/doc-null": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/conservative/unset/both-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/query-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/unset/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/conservative/unset/doc-null": {
+   "score": 0
+  },
+  "null/multiply/conservative/off/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/conservative/off/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/off/query-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/off/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/off/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/conservative/off/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/off/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/conservative/off/doc-null": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/conservative/conservative/both-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/query-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/conservative/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/conservative/conservative/doc-null": {
+   "score": 0
+  },
+  "null/multiply/conservative/greedy/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/conservative/greedy/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/greedy/query-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/greedy/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/greedy/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/conservative/greedy/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/greedy/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/conservative/greedy/doc-null": {
+   "score": 0
+  },
+  "null/multiply/conservative/moderate/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/conservative/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/moderate/query-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/moderate/doc-empty": {
+   "score": 0
+  },
+  "null/multiply/conservative/moderate/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/conservative/moderate/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/conservative/moderate/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/conservative/moderate/doc-null": {
+   "score": 0
+  },
+  "null/multiply/greedy/unset/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/greedy/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/unset/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/greedy/unset/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/unset/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/greedy/unset/doc-null": {
+   "score": 0
+  },
+  "null/multiply/greedy/off/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/greedy/off/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/off/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/greedy/off/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/off/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/greedy/off/doc-null": {
+   "score": 0
+  },
+  "null/multiply/greedy/conservative/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/greedy/conservative/both-empty": {
+   "score": 0
+  },
+  "null/multiply/greedy/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/conservative/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/greedy/conservative/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/conservative/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/greedy/conservative/doc-null": {
+   "score": 0
+  },
+  "null/multiply/greedy/greedy/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/greedy/greedy/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/greedy/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/greedy/greedy/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/greedy/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/greedy/greedy/doc-null": {
+   "score": 0
+  },
+  "null/multiply/greedy/moderate/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/greedy/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/moderate/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/greedy/moderate/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/greedy/moderate/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/greedy/moderate/doc-null": {
+   "score": 0
+  },
+  "null/multiply/moderate/unset/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/moderate/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/unset/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/moderate/unset/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/unset/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/moderate/unset/doc-null": {
+   "score": 0
+  },
+  "null/multiply/moderate/off/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/moderate/off/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/off/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/moderate/off/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/off/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/moderate/off/doc-null": {
+   "score": 0
+  },
+  "null/multiply/moderate/conservative/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/moderate/conservative/both-empty": {
+   "score": 0
+  },
+  "null/multiply/moderate/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/conservative/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/moderate/conservative/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/conservative/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/moderate/conservative/doc-null": {
+   "score": 0
+  },
+  "null/multiply/moderate/greedy/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/moderate/greedy/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/greedy/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/moderate/greedy/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/greedy/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/moderate/greedy/doc-null": {
+   "score": 0
+  },
+  "null/multiply/moderate/moderate/neither-empty": {
+   "score": 0.8337777
+  },
+  "null/multiply/moderate/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/moderate/doc-whitespace": {
+   "score": 0
+  },
+  "null/multiply/moderate/moderate/both-whitespace": {
+   "score": 0.8933333
+  },
+  "null/multiply/moderate/moderate/doc-missing": {
+   "score": 0
+  },
+  "null/multiply/moderate/moderate/doc-null": {
+   "score": 0
+  },
+  "null/bayes/unset/unset/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/unset/unset/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/unset/unset/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/unset/unset/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/unset/unset/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/unset/unset/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/unset/unset/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/unset/unset/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/unset/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/unset/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/unset/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/unset/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/unset/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/unset/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/unset/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/unset/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/off/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/off/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/off/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/off/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/off/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/off/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/off/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/off/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/conservative/both-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/conservative/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/conservative/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/greedy/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/greedy/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/greedy/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/greedy/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/greedy/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/greedy/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/greedy/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/greedy/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/moderate/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/off/moderate/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/moderate/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/moderate/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/moderate/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/off/moderate/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/off/moderate/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/unset/both-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/unset/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/unset/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/off/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/off/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/off/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/off/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/off/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/off/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/off/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/off/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/conservative/both-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/conservative/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/conservative/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/greedy/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/greedy/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/greedy/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/greedy/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/greedy/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/greedy/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/greedy/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/greedy/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/moderate/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/conservative/moderate/query-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/moderate/doc-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/moderate/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/moderate/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/conservative/moderate/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/conservative/moderate/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/unset/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/unset/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/unset/query-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/unset/doc-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/unset/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/unset/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/unset/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/unset/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/off/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/off/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/off/query-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/off/doc-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/off/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/off/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/off/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/off/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/conservative/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/conservative/both-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/conservative/query-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/conservative/doc-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/conservative/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/conservative/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/conservative/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/conservative/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/greedy/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/greedy/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/greedy/query-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/greedy/doc-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/greedy/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/greedy/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/greedy/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/greedy/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/moderate/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/greedy/moderate/query-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/moderate/doc-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/moderate/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/moderate/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/greedy/moderate/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/greedy/moderate/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/unset/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/unset/both-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/unset/query-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/unset/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/unset/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/unset/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/unset/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/unset/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/off/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/off/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/off/query-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/off/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/off/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/off/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/off/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/off/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/conservative/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/conservative/both-empty": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/conservative/query-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/conservative/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/conservative/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/conservative/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/conservative/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/conservative/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/greedy/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/greedy/both-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/greedy/query-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/greedy/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/greedy/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/greedy/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/greedy/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/greedy/doc-null": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/moderate/neither-empty": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/moderate/both-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/moderate/query-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/moderate/doc-empty": {
+   "score": 0.8933333
+  },
+  "null/bayes/moderate/moderate/doc-whitespace": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/moderate/both-whitespace": {
+   "score": 0.9869067
+  },
+  "null/bayes/moderate/moderate/doc-missing": {
+   "score": 0.6767676
+  },
+  "null/bayes/moderate/moderate/doc-null": {
+   "score": 0.6767676
+  },
+  "null/fellegi-sunter/unset/unset/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/unset/unset/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/unset/unset/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/unset/unset/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/unset/unset/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/unset/unset/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/unset/unset/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/unset/unset/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/unset/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/unset/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/unset/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/unset/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/unset/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/unset/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/unset/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/unset/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/off/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/off/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/off/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/off/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/off/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/off/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/off/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/off/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/conservative/both-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/conservative/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/conservative/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/greedy/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/greedy/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/greedy/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/greedy/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/greedy/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/greedy/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/greedy/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/greedy/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/moderate/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/moderate/both-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/off/moderate/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/moderate/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/moderate/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/moderate/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/off/moderate/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/off/moderate/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/unset/both-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/unset/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/unset/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/off/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/off/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/off/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/off/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/off/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/off/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/off/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/off/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/conservative/both-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/conservative/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/conservative/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/greedy/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/greedy/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/greedy/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/greedy/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/greedy/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/greedy/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/greedy/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/greedy/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/moderate/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/moderate/both-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/conservative/moderate/query-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/moderate/doc-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/moderate/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/moderate/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/conservative/moderate/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/conservative/moderate/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/unset/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/unset/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/unset/query-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/unset/doc-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/unset/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/unset/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/unset/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/unset/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/off/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/off/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/off/query-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/off/doc-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/off/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/off/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/off/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/off/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/conservative/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/conservative/both-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/conservative/query-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/conservative/doc-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/conservative/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/conservative/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/conservative/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/conservative/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/greedy/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/greedy/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/greedy/query-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/greedy/doc-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/greedy/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/greedy/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/greedy/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/greedy/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/moderate/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/moderate/both-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/greedy/moderate/query-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/moderate/doc-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/moderate/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/moderate/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/greedy/moderate/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/greedy/moderate/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/unset/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/unset/both-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/unset/query-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/unset/doc-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/unset/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/unset/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/unset/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/unset/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/off/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/off/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/off/query-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/off/doc-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/off/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/off/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/off/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/off/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/conservative/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/conservative/both-empty": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/conservative/query-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/conservative/doc-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/conservative/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/conservative/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/conservative/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/conservative/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/greedy/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/greedy/both-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/greedy/query-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/greedy/doc-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/greedy/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/greedy/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/greedy/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/greedy/doc-null": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/moderate/neither-empty": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/moderate/both-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/moderate/query-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/moderate/doc-empty": {
+   "score": 101.25527
+  },
+  "null/fellegi-sunter/moderate/moderate/doc-whitespace": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/moderate/both-whitespace": {
+   "score": 102.510544
+  },
+  "null/fellegi-sunter/moderate/moderate/doc-missing": {
+   "score": 100.27755
+  },
+  "null/fellegi-sunter/moderate/moderate/doc-null": {
+   "score": 100.27755
+  },
+  "tw/sum/similarity/no-threshold": {
+   "score": 1.6433333
+  },
+  "tw/sum/similarity/similarity-threshold-pass": {
+   "score": 1
+  },
+  "tw/sum/similarity/similarity-threshold-fail": {
+   "score": 0
+  },
+  "tw/sum/similarity/weight": {
+   "score": 4.108333
+  },
+  "tw/sum/similarity/threshold-and-weight": {
+   "score": 2.5
+  },
+  "tw/sum/similarity/string-threshold": {
+   "score": 1
+  },
+  "tw/sum/similarity/zero-weight": {
+   "score": 0
+  },
+  "tw/sum/distance/distance-pass": {
+   "score": 1
+  },
+  "tw/sum/distance/distance-fail": {
+   "score": 0
+  },
+  "tw/sum/distance/distance-exact": {
+   "score": 1
+  },
+  "tw/multiply/similarity/no-threshold": {
+   "score": 0.66999996
+  },
+  "tw/multiply/similarity/similarity-threshold-pass": {
+   "score": 0
+  },
+  "tw/multiply/similarity/similarity-threshold-fail": {
+   "score": 0
+  },
+  "tw/multiply/similarity/weight": {
+   "score": 4.1875
+  },
+  "tw/multiply/similarity/threshold-and-weight": {
+   "score": 0
+  },
+  "tw/multiply/similarity/string-threshold": {
+   "score": 0
+  },
+  "tw/multiply/similarity/zero-weight": {
+   "score": 0
+  },
+  "tw/multiply/distance/distance-pass": {
+   "score": 1
+  },
+  "tw/multiply/distance/distance-fail": {
+   "score": 0
+  },
+  "tw/multiply/distance/distance-exact": {
+   "score": 1
+  },
+  "fs/similarity/match": {
+   "score": 11.977724
+  },
+  "fs/distance/match": {
+   "score": 11.977724
+  },
+  "bayes/match": {
+   "score": 0.98275864
+  },
+  "fs/similarity/near": {
+   "score": 8.703335
+  },
+  "fs/distance/near": {
+   "score": 11.977724
+  },
+  "bayes/near": {
+   "score": 0.9617225
+  },
+  "fs/similarity/far": {
+   "score": 8.703335
+  },
+  "fs/distance/far": {
+   "score": 8.703335
+  },
+  "bayes/far": {
+   "score": 0.25
+  },
+  "fs/negative-total": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "script score function must not produce negative scores, but got: [-1.2966651902615307]"
+   }
+  },
+  "validate/missing-matchers": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Missing parameter [matchers]"
+   }
+  },
+  "validate/missing-score-mode": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Missing parameter [score_mode]"
+   }
+  },
+  "validate/invalid-score-mode": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid parameter. Method can only be: fellegi-sunter, bayes, multiply or sum. Method is average"
+   }
+  },
+  "validate/fs-missing-base-score": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Missing parameter [base_score] for fellegi-sunter (because results can't be negative)"
+   }
+  },
+  "validate/fs-missing-m-value": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration for fellegi-sunter. Missing: [m_value] property."
+   }
+  },
+  "validate/fs-missing-u-value": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration for fellegi-sunter. Missing: [u_value] property."
+   }
+  },
+  "validate/fs-missing-threshold": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration for fellegi-sunter. Missing: [threshold] property."
+   }
+  },
+  "validate/bayes-missing-high": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration for bayes. Missing: [high] property."
+   }
+  },
+  "validate/bayes-missing-low": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration for bayes. Missing: [low] property."
+   }
+  },
+  "validate/missing-field": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration. Missing: [field] property."
+   }
+  },
+  "validate/missing-value": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration. Missing: [value] property."
+   }
+  },
+  "validate/missing-matcher": {
+   "error": {
+    "type": "illegal_argument_exception",
+    "reason": "Invalid matcher configuration. Missing: [matcher] property."
+   }
+  },
+  "validate/empty-matchers": {
+   "score": 0
+  }
+ }
+}

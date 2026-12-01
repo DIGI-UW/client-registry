@@ -1,0 +1,112 @@
+name: matching-plugin
+
+# Builds the opencr-matching plugin for every target engine version, checks each zip in a real engine against the
+# recorded parity results, and attaches the zips to published releases.
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - 'matching-plugin/**'
+      - 'docker/elasticsearch/**'
+      - 'docker/opensearch/**'
+      - '.github/workflows/matching-plugin.yml'
+  pull_request:
+    branches:
+      - master
+      - main
+    paths:
+      - 'matching-plugin/**'
+      - 'docker/elasticsearch/**'
+      - 'docker/opensearch/**'
+      - '.github/workflows/matching-plugin.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: matching-plugin
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6.4.1
+      - name: Build and run core parity tests
+        run: ./gradlew build
+      - name: List targets
+        id: targets
+        run: |
+          targets=$(sed -n 's/^targets=//p' gradle.properties | jq -Rc 'split(",")')
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: matching-plugin-zips
+          path: matching-plugin/plugin/build/distributions/*.zip
+          retention-days: 7
+
+  parity:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.build.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: matching-plugin-zips
+          path: matching-plugin/plugin/build/distributions
+      - name: Run parity cases in ${{ matrix.target }}
+        run: parity/engines.sh ${{ matrix.target }}
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build Elasticsearch image
+        run: docker build -f ../docker/elasticsearch/Dockerfile -t opencr-elasticsearch .
+      - name: Build OpenSearch image
+        run: docker build -f ../docker/opensearch/Dockerfile -t opencr-opensearch .
+      - name: Check plugins are installed
+        run: |
+          for image in opencr-elasticsearch opencr-opensearch; do
+            plugins=$(docker run --rm --entrypoint sh "$image" -c 'ls plugins')
+            echo "$image: $plugins" | tr '\n' ' '; echo
+            echo "$plugins" | grep -qx opencr-matching
+            echo "$plugins" | grep -qx analysis-phonetic
+          done
+
+  release:
+    needs: [build, parity]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: matching-plugin-zips
+          path: zips
+      - name: Attach zips to the release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" zips/*.zip --repo "${{ github.repository }}" --clobber

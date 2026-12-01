@@ -1,7 +1,8 @@
 name: stack
 
-# Builds the OpenCR image from this checkout once, then runs it in the docker compose stacks.
-# The jobs load the image as intrahealth/opencr, so compose uses it instead of pulling from Docker Hub.
+# Builds the OpenCR and search images from this checkout once, then runs them in the docker compose stacks.
+# The jobs load the images as intrahealth/opencr, intrahealth/opensearch and intrahealth/elasticsearch, so compose
+# uses them instead of pulling from Docker Hub.
 
 on:
   push:
@@ -24,8 +25,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Build image
         run: docker build -f docker/opencr/Dockerfile -t intrahealth/opencr .
-      - name: Save image
-        run: docker save intrahealth/opencr | gzip > opencr-image.tar.gz
+      # The search images carry the matching plugin, so the stacks test the plugin built from this checkout.
+      - name: Build search images
+        run: |
+          docker build -f docker/opensearch/Dockerfile -t intrahealth/opensearch matching-plugin
+          docker build -f docker/elasticsearch/Dockerfile -t intrahealth/elasticsearch matching-plugin
+      - name: Save images
+        run: docker save intrahealth/opencr intrahealth/opensearch intrahealth/elasticsearch | gzip > opencr-image.tar.gz
       - uses: actions/upload-artifact@v7.0.2
         with:
           path: opencr-image.tar.gz

@@ -219,8 +219,10 @@ const checkInstalledPlugins = (callback) => {
       logger.error('Phonetic plugin is missing, to install run sudo bin/elasticsearch-plugin install analysis-phonetic and restart opensearch/elasticsearch');
       return callback(true);
     }
-    if (!body.includes('string-similarity-scoring') && !body.includes('record-linkage')) {
-      logger.error('String similarity plugin is missing, refer to https://github.com/intrahealth/similarity-scoring or https://github.com/DigitalSQR/record-linkage/releases for installation then restart opensearch/elasticsearch');
+    // opencr-matching replaces string-similarity-scoring (Elasticsearch) and record-linkage (OpenSearch), which existing
+    // installations may still run; all three provide the same similarity_scripts script engine.
+    if (!['opencr-matching', 'string-similarity-scoring', 'record-linkage'].some(plugin => body.includes(plugin))) {
+      logger.error('String similarity plugin is missing. Install the opencr-matching plugin (see matching-plugin/README.md in the OpenCR repository), then restart opensearch/elasticsearch');
       return callback(true);
     }
     logger.info('All plugins are available');
