@@ -32,3 +32,6 @@ ansible.p12
 
 # venv
 venv/
+
+# UI build output (pnpm build in ui/)
+server/gui/
