@@ -150,9 +150,12 @@ test('with a patientsBundle: reads the relationship, sets up the index, and inde
   expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
 });
 
-test('without a bundle: reads Patient/_history since lastSync in reverse order and records the sync time', async () => {
+const historyBundle = (entries, total = entries.length) => ({ resourceType: 'Bundle', type: 'history', total, entry: entries });
+const deletion = id => ({ fullUrl: `${srv.base}/fhir/Patient/${id}`, request: { method: 'DELETE', url: `Patient/${id}` } });
+
+test('with a valid lastSync: reads Patient/_history since lastSync and records the sync time', async () => {
   srv.reply = req => (req.path === '/fhir/Patient/_history'
-    ? { body: { resourceType: 'Bundle', type: 'history', entry: [{ resource: patient('newer', ['B']) }, { resource: patient('older', ['A']) }] } }
+    ? { body: historyBundle([{ resource: patient('p2', ['B']) }, { resource: patient('p1', ['A']) }]) }
     : defaultReply(req));
 
   await sync({ lastSync: '2021-03-04T05:06:07' });
@@ -160,15 +163,141 @@ test('without a bundle: reads Patient/_history since lastSync in reverse order a
   const history = srv.requests.find(r => r.path === '/fhir/Patient/_history');
   expect(summary(history)).toBe('GET /fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07');
   expect(history.headers.authorization).toBe(basic('hapi', 'secret'));
-  expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/older', 'POST /es/patients/_doc/newer']);
+  expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p2', 'POST /es/patients/_doc/p1']);
   expect(generalMixin.updateConfigFile).toHaveBeenCalledWith(
     ['sync', 'lastFHIR2ESSync'], expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/), expect.any(Function),
   );
 });
 
-test('an invalid lastSync falls back to the epoch', async () => {
-  await sync({ lastSync: 'not a date' });
-  expect(srv.requests.map(r => r.url)).toContain('/fhir/Patient/_history?_since=1970-01-01T00%3A00%3A00');
+test('indexes the newest version of a patient changed more than once since lastSync', async () => {
+  // HAPI lists history newest first
+  srv.reply = req => (req.path === '/fhir/Patient/_history'
+    ? { body: historyBundle([{ resource: patient('p1', ['Newest']) }, { resource: patient('p1', ['Oldest']) }]) }
+    : defaultReply(req));
+
+  await sync({ lastSync: '2021-03-04T05:06:07' });
+
+  expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p1']);
+  expect(docRequests()[0].body.given).toBe('Newest');
+});
+
+test('does not re-index an older version of a patient deleted since lastSync', async () => {
+  srv.reply = req => (req.path === '/fhir/Patient/_history'
+    ? { body: historyBundle([deletion('p1'), { resource: patient('p1', ['A']) }]) }
+    : defaultReply(req));
+
+  await sync({ lastSync: '2021-03-04T05:06:07' });
+
+  expect(docRequests().map(summary)).toEqual(['DELETE /es/patients/_doc/p1']);
+});
+
+test('re-reads _history with total as the page size when HAPI returns a short page without a next link', async () => {
+  srv.reply = (req) => {
+    if (req.path !== '/fhir/Patient/_history') return defaultReply(req);
+    return req.url.includes('_count=3')
+      ? { body: historyBundle([{ resource: patient('p1', ['A']) }, { resource: patient('p2', ['B']) }, { resource: patient('p3', ['C']) }]) }
+      : { body: historyBundle([{ resource: patient('p1', ['A']) }], 3) };
+  };
+
+  await sync({ lastSync: '2021-03-04T05:06:07' });
+
+  expect(srv.requests.filter(r => r.path === '/fhir/Patient/_history').map(r => r.url)).toEqual([
+    '/fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07',
+    '/fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07&_count=3',
+  ]);
+  expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p1', 'POST /es/patients/_doc/p2', 'POST /es/patients/_doc/p3']);
+});
+
+test('a failed re-read of _history indexes nothing and leaves the sync time for the next run to retry', async () => {
+  srv.reply = (req) => {
+    if (req.path !== '/fhir/Patient/_history') return defaultReply(req);
+    return req.url.includes('_count=')
+      ? { status: 500, body: { resourceType: 'OperationOutcome', issue: [] } }
+      : { body: historyBundle([{ resource: patient('p1', ['A']) }], 3) };
+  };
+  await sync({ lastSync: '2021-03-04T05:06:07' });
+  expect(docRequests()).toHaveLength(0);
+  expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+});
+
+test('a failed read of _history indexes nothing and leaves the sync time for the next run to retry', async () => {
+  srv.reply = req => (req.path === '/fhir/Patient/_history' ? { status: 503, body: { resourceType: 'OperationOutcome', issue: [] } } : defaultReply(req));
+  await sync({ lastSync: '2021-03-04T05:06:07' });
+  expect(docRequests()).toHaveLength(0);
+  expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+});
+
+describe('without a valid lastSync', () => {
+  const searchBundle = (ids, next) => ({
+    resourceType: 'Bundle',
+    type: 'searchset',
+    entry: ids.map(id => ({ resource: patient(id, [id]) })),
+    link: next ? [{ relation: 'next', url: next }] : [],
+  });
+  const esIds = ids => ({ _scroll_id: 'scroll-1', hits: { total: { value: ids.length }, hits: ids.map(_id => ({ _id })) } });
+  const fullSyncReply = ({ fhirStatus = {} } = {}) => (req) => {
+    if (req.path === '/fhir/Patient' && req.url.includes('page=2')) return { body: searchBundle(['p2']) };
+    if (req.path === '/fhir/Patient') return { body: searchBundle(['p1'], `${srv.base}/fhir/Patient?page=2`) };
+    if (req.path === '/es/patients/_search') return { body: esIds(['p1', 'p2', 'gone', 'recent']) };
+    if (req.path === '/es/_search/scroll' && req.method === 'POST') return { body: esIds([]) };
+    if (req.path.startsWith('/fhir/Patient/')) {
+      const id = req.path.split('/').pop();
+      return { status: fhirStatus[id] || 200, body: fhirStatus[id] ? { resourceType: 'OperationOutcome' } : patient(id, ['X']) };
+    }
+    return defaultReply(req);
+  };
+
+  test.each([undefined, 'not a date'])('reads every page of a Patient search when lastSync is %p', async (lastSync) => {
+    srv.reply = fullSyncReply();
+    await sync({ lastSync });
+    expect(srv.requests.filter(r => r.path.startsWith('/fhir/Patient')).slice(0, 2).map(r => r.url)).toEqual([
+      '/fhir/Patient?_count=200',
+      '/fhir/Patient?page=2',
+    ]);
+    expect(srv.requests.find(r => r.path === '/fhir/Patient/_history')).toBeUndefined();
+    expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1', 'POST /es/patients/_doc/p2']);
+  });
+
+  test('removes documents for patients the search did not return once FHIR confirms they are gone', async () => {
+    srv.reply = fullSyncReply({ fhirStatus: { gone: 410 } });
+    await sync({});
+
+    const idsSearch = srv.requests.find(r => r.path === '/es/patients/_search');
+    expect(idsSearch.body).toEqual({ size: 1000, _source: false, query: { match_all: {} } });
+    expect(idsSearch.headers.authorization).toBe(basic('esuser', 'espass'));
+    // Only the ids the search did not return are checked, and only the gone one is deleted
+    expect(srv.requests.filter(r => r.method === 'GET' && /^\/fhir\/Patient\/[^_]/.test(r.path)).map(r => r.path))
+      .toEqual(['/fhir/Patient/gone', '/fhir/Patient/recent']);
+    expect(docRequests().filter(r => r.method === 'DELETE').map(summary)).toEqual(['DELETE /es/patients/_doc/gone']);
+    const clear = srv.requests.find(r => r.method === 'DELETE' && r.path === '/es/_search/scroll');
+    expect(clear.body).toEqual({ scroll_id: ['scroll-1'] });
+    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+  });
+
+  test('an empty final search page still indexes every patient read', async () => {
+    const reply = fullSyncReply();
+    srv.reply = req => (req.path === '/fhir/Patient' && req.url.includes('page=2') ? { body: searchBundle([]) } : reply(req));
+    await sync({});
+    expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1']);
+    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+  });
+
+  test('an error on a later search page indexes and removes nothing, and leaves the rebuild for the next run', async () => {
+    const reply = fullSyncReply({ fhirStatus: { gone: 410 } });
+    srv.reply = req => (req.path === '/fhir/Patient' && req.url.includes('page=2') ? { status: 410, body: { resourceType: 'OperationOutcome', issue: [] } } : reply(req));
+    await sync({});
+    expect(docRequests()).toHaveLength(0);
+    expect(srv.requests.find(r => r.path === '/es/patients/_search')).toBeUndefined();
+    expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+  });
+
+  test('a failure listing the ES documents skips the removal and still records the sync time', async () => {
+    const reply = fullSyncReply({ fhirStatus: { gone: 410 } });
+    srv.reply = req => (req.path === '/es/patients/_search' ? { status: 500, body: {} } : reply(req));
+    expect(await sync({})).toEqual([]);
+    expect(docRequests().filter(r => r.method === 'DELETE')).toHaveLength(0);
+    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+  });
 });
 
 test.each([400, 403])('a %i when creating the analyzer or mapping is treated as "already exists"', async (status) => {

@@ -70,9 +70,8 @@ module.exports = () => ({
             return callback(resourceData, 400);
           }
           url.addQuery(qrArr[0], qrArr[1]);
-          if (qrArr[0] === '_count') {
-            count = true;
-          }
+          // A _count in the query only sets the page size and every page is still read. Pass the
+          // `count` argument to limit the number of records.
         }
       }
       url = url.toString();
@@ -86,6 +85,7 @@ module.exports = () => ({
         'Cache-Control': 'no-cache',
       };
     }
+    let firstPage = true;
     async.whilst(
       callback1 => {
         return callback1(null, url !== false);
@@ -116,8 +116,12 @@ module.exports = () => ({
             return callback(null, false);
           }
           body = JSON.parse(body);
+          // After the first page, an error or an empty page leaves what was already read; an error still stops
+          // paging below and is returned as the status
           if (id && body || body.resourceType !== 'Bundle') {
-            resourceData = body;
+            if (firstPage) {
+              resourceData = body;
+            }
           } else if (body.entry && body.entry.length > 0) {
             if (count) {
               resourceData = {
@@ -125,11 +129,15 @@ module.exports = () => ({
               };
             } else {
               resourceData.entry = resourceData.entry.concat(body.entry);
+              if (body.total !== undefined) {
+                resourceData.total = body.total;
+              }
             }
-          } else {
+          } else if (firstPage) {
             resourceData = { ...body };
             resourceData.entry = [];
           }
+          firstPage = false;
           let next = body.link && body.link.find(link => link.relation === 'next');
 
           if (err || res.statusCode < 200 || res.statusCode > 299) {
