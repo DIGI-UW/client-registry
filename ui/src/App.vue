@@ -86,7 +86,7 @@
         </v-btn>
         <div v-if='!$store.state.denyAccess' class="icon-div">
           <button v-for="entry in languages" :key="entry.title" @click="$i18n.locale=entry.language">
-              <flag :iso="entry.flag" v-bind:squared=false /> {{entry.title}}
+              <span class="fi" :title="entry.flag" :style="flagStyle(entry.flag)" /> {{entry.title}}
           </button> 
         </div>
     
@@ -134,6 +134,9 @@
 import VueCookies from "vue-cookies";
 import axios from "axios";
 import { generalMixin } from "@/mixins/generalMixin";
+// Flag artwork from the flag-icons package (MIT, Copyright (c) 2013 Panayiotis Lipiridis)
+import usFlag from "@/assets/flags/us.svg";
+import frFlag from "@/assets/flags/fr.svg";
 
 export default {
   name: "App",
@@ -142,11 +145,18 @@ export default {
     return {
       totalMatchIssues: 0,
       totalAutoMatches: 0,
+      flags: { us: usFlag, fr: frFlag },
       languages: [
             { flag: 'us', language: 'en', title: 'English' },
             { flag: 'fr', language: 'fr', title: 'Francais' }
         ]
     }
+  },
+  methods: {
+    // Vite inlines small SVGs as data URLs containing single quotes, so the URL must be double-quoted
+    flagStyle(iso) {
+      return { backgroundImage: `url("${this.flags[iso]}")` };
+    },
   },
   created() {
     if (VueCookies.get("token") && VueCookies.get("userID")) {
@@ -193,5 +203,18 @@ export default {
 .icon-div{
   padding-top: 15px;
   padding-left: 5px;
+}
+/* A 4:3 flag sized to the surrounding text, as flag-icons' .fi does */
+.fi {
+  background-size: contain;
+  background-position: 50%;
+  background-repeat: no-repeat;
+  position: relative;
+  display: inline-block;
+  width: 1.333333em;
+  line-height: 1em;
+}
+.fi:before {
+  content: "\00a0";
 }
 </style>

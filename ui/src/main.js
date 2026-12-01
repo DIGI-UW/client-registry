@@ -13,7 +13,6 @@ import {
 import VueI18n from 'vue-i18n'
 import fr from './locales/fr.json'
 import en from './locales/en.json'
-import FlagIcon from 'vue-flag-icon';
 import formatDate from "./filters/formatDate";
 
 
@@ -29,7 +28,6 @@ Vue.use(VueAxios, axios)
 Vue.use(Vuelidate)
 Vue.filter("formatDate", formatDate);
 Vue.use(VueI18n)
-Vue.use(FlagIcon);
 
 const i18n = new VueI18n({
   locale: 'en', // Set the default locale here
