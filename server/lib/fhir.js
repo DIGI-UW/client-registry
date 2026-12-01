@@ -271,9 +271,16 @@ module.exports = () => ({
         },
         json: resourceParameters,
       };
-      request.post(options, (err, res) => {
-        if(err || !res.statusCode || (res.statusCode < 200 && res.statusCode > 299)) {
-          return reject();
+      request.post(options, (err, res, body) => {
+        if (err) {
+          return reject(err);
+        }
+        // a redirect isn't followed for POST, so a 3xx means the tag wasn't removed either
+        if (res.statusCode < 200 || res.statusCode > 299) {
+          const error = new Error(`$meta-delete on ${resourceType}/${resourceID} returned ${res.statusCode}`);
+          error.statusCode = res.statusCode;
+          error.body = body;
+          return reject(error);
         }
         return resolve();
       });

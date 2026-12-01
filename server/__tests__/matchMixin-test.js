@@ -6,7 +6,7 @@
 const _ = require('lodash');
 
 const mockClone = (value) => JSON.parse(JSON.stringify(value));
-const mockState = { store: {}, saved: [], match: null, failedQueries: [] };
+const mockState = { store: {}, saved: [], match: null, failedQueries: [], metaDeletes: [], failedMetaDeletes: [] };
 
 jest.mock('../lib/fhir', () => () => ({
   getResource: ({ query }, callback) => {
@@ -14,6 +14,10 @@ jest.mock('../lib/fhir', () => () => ({
       return callback({}, 503);
     }
     const store = mockState.store;
+    if (query === '_tag=require-reprocess') {
+      const tagged = Object.values(store).filter((resource) => resource.meta.tag.some((tag) => tag.code === 'require-reprocess'));
+      return callback({ entry: tagged.map((resource) => ({ resource: mockClone(resource) })) }, 200);
+    }
     if (query.startsWith('identifier=')) {
       const value = query.split('|')[1].split('&')[0];
       const entry = [];
@@ -38,7 +42,14 @@ jest.mock('../lib/fhir', () => () => ({
       entry: resourceData.entry.map((entry) => ({ response: { status: '200 OK', location: `${entry.request.url}/_history/1`, etag: '1' } })),
     });
   },
-  '$meta-delete': () => Promise.resolve(),
+  '$meta-delete': ({ resourceID, resourceParameters }) => {
+    const code = resourceParameters.parameter[0].valueMeta.tag.code;
+    mockState.metaDeletes.push(`${resourceID}:${code}`);
+    if (mockState.failedMetaDeletes.includes(code)) {
+      return Promise.reject(Object.assign(new Error(`$meta-delete on Patient/${resourceID} returned 503`), { statusCode: 503 }));
+    }
+    return Promise.resolve();
+  },
   createGoldenRecord: () => ({ id: 'NEWGOLDEN', resourceType: 'Patient', meta: { tag: [] } }),
 }));
 jest.mock('../lib/esMatching', () => ({
@@ -127,6 +138,8 @@ const flagFields = (resource) => (resource.extension || [])
 beforeEach(() => {
   mockState.saved = [];
   mockState.failedQueries = [];
+  mockState.metaDeletes = [];
+  mockState.failedMetaDeletes = [];
   config.set('matching:autoMatchPatientWithHumanAdjudTag', false);
   // A and C were confirmed together by a person; B joined G1 by an auto match
   mockState.store = {
@@ -372,5 +385,49 @@ describe('with autoMatchPatientWithHumanAdjudTag', () => {
 
     expect(links(saved('A'))).toEqual(['Patient/NEWGOLDEN']);
     expect(links(saved('G1'))).not.toContain('Patient/A');
+  });
+});
+
+describe('removing match issue tags', () => {
+  const addPatient = (resource) => new Promise((resolve) => {
+    matchMixin.addPatient('openmrs', { entry: [{ resource }] }, (err, bundle, headers, operationSummary) => resolve({ err, operationSummary }));
+  });
+  const auditOf = (operationSummary) => matchMixin.createAddPatientAudEvent(operationSummary, { ip: '127.0.0.1' }).entry[0].resource;
+
+  test('removes the potential and conflict match tags from a resubmitted record without match issues', async () => {
+    mockState.match = noMatch;
+    await resubmit('B');
+    expect(mockState.metaDeletes).toEqual(['B:potentialMatches', 'B:conflictMatches']);
+  });
+
+  test('does not try to remove tags from a new record, which is not stored yet', async () => {
+    mockState.match = noMatch;
+    await submit(patient('N'));
+    expect(mockState.metaDeletes).toEqual([]);
+  });
+
+  test('a tag that cannot be removed still saves the record and records a minor failure on its AuditEvent', async () => {
+    mockState.match = noMatch;
+    mockState.failedMetaDeletes = ['potentialMatches'];
+    const resource = _.cloneDeep(mockState.store.B);
+    delete resource.link;
+    resource.meta = {};
+    const { err, operationSummary } = await addPatient(resource);
+
+    expect(err).toBe(false);
+    expect(saved('B')).toBeDefined();
+    expect(auditOf(operationSummary)).toMatchObject({
+      outcome: '4',
+      outcomeDesc: 'The potentialMatches tag could not be removed from Patient/B: $meta-delete on Patient/B returned 503',
+    });
+  });
+
+  test('reprocessing keeps going, leaving the require-reprocess tag for the next run, when it cannot be removed', async () => {
+    mockState.match = noMatch;
+    mockState.failedMetaDeletes = ['require-reprocess'];
+    mockState.store.B.meta.tag.push({ system: 'http://openclientregistry.org/fhir/require-reprocess', code: 'require-reprocess' });
+    matchMixin.reprocessPatients();
+    await new Promise((settle) => setTimeout(settle, 100));
+    expect(mockState.metaDeletes).toContain('B:require-reprocess');
   });
 });

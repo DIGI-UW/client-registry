@@ -5,8 +5,9 @@
  * resource's existing tags on PUT, and only `$meta-delete`, which completes asynchronously, removes them.
  */
 const mockStore = {};
-// queries to fail, and ids whose save fails (rejecting the whole bundle if it's a transaction)
-const mockFailures = { queries: [], saveIds: [] };
+// queries to fail, ids whose save fails (rejecting the whole bundle if it's a transaction), and tag codes whose
+// $meta-delete fails
+const mockFailures = { queries: [], saveIds: [], metaDeleteCodes: [] };
 const mockClone = (value) => JSON.parse(JSON.stringify(value));
 let mockGoldenCounter = 0;
 
@@ -51,6 +52,9 @@ jest.mock('../lib/fhir', () => () => ({
   },
   '$meta-delete'({ resourceParameters, resourceID }) {
     const tag = resourceParameters.parameter[0].valueMeta.tag;
+    if (mockFailures.metaDeleteCodes.includes(tag.code)) {
+      return Promise.reject(Object.assign(new Error(`$meta-delete on Patient/${resourceID} returned 503`), { statusCode: 503 }));
+    }
     return new Promise((resolve) => setTimeout(() => {
       const resource = mockStore[resourceID];
       if (resource && resource.meta && resource.meta.tag) {
@@ -110,6 +114,7 @@ const resolve = (body) => supertest(app).post('/resolve-match-issue').send(body)
 beforeEach(() => {
   mockFailures.queries = [];
   mockFailures.saveIds = [];
+  mockFailures.metaDeleteCodes = [];
   mockMatches.auto = () => [];
   mockMatches.potential = [];
   for (const key of Object.keys(mockStore)) {
@@ -191,6 +196,25 @@ describe('resolve-match-issue', () => {
     expect(confirmed('A')).toEqual(['Patient/B']);
     expect(confirmed('B')).toEqual(['Patient/A']);
     expect(mockStore.A.extension.filter((ext) => ext.url === FLAG)).toEqual([]);
+  });
+
+  test('fails without saving when a match issue tag cannot be removed', async () => {
+    mockStore.A = patient('A', 'G1', [{ url: FLAG, extension: [{ url: 'reason', valueCode: 'golden-record-member-moved' }] }]);
+    mockStore.A.meta = { tag: [{ ...CONFLICT }] };
+    mockStore.B = patient('B', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B']);
+    mockFailures.metaDeleteCodes = ['conflictMatches'];
+    const res = await resolve({
+      resolvingFrom: 'A', removeFlag: true, flagType: 'conflictMatches',
+      resolves: [{ id: 'A', uid: 'G1', ouid: 'G1' }, { id: 'B', uid: 'G1', ouid: 'G1' }],
+    });
+
+    expect(res.statusCode).toBe(500);
+    // the route must stop at the failure rather than carry on saving after responding
+    await new Promise((settle) => setTimeout(settle, 200));
+    expect(confirmed('A')).toEqual([]);
+    expect(mockStore.A.extension.filter((ext) => ext.url === FLAG)).toHaveLength(1);
+    expect(mockStore.A.meta.tag.map((tag) => tag.code)).toEqual(['conflictMatches']);
   });
 
   test('removes the flag and its reasons when the reviewer moves a flagged record', async () => {

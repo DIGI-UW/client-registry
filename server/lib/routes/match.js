@@ -567,6 +567,7 @@ router.post('/resolve-match-issue', async(req, res) => {
     });
   } else {
     if(removeFlag) {
+      let removed;
       let parameters = {
         resourceType: 'Parameters',
         parameter: [{
@@ -581,14 +582,17 @@ router.post('/resolve-match-issue', async(req, res) => {
         }]
       };
       logger.info('Removing potential match tag');
-      await fhirWrapper["$meta-delete"]({
+      removed = await fhirWrapper["$meta-delete"]({
         resourceParameters: parameters,
         resourceType: 'Patient',
         resourceID: resolvingFrom
-      }).catch(() => {
-        logger.error('An error has occured while removing potential match tag');
-        return res.status(500).send();
+      }).then(() => true, (err) => {
+        logger.error('An error has occured while removing potential match tag: ' + err.message);
+        return false;
       });
+      if (!removed) {
+        return res.status(500).send();
+      }
 
       parameters = {
         resourceType: 'Parameters',
@@ -603,14 +607,17 @@ router.post('/resolve-match-issue', async(req, res) => {
           }
         }]
       };
-      await fhirWrapper["$meta-delete"]({
+      removed = await fhirWrapper["$meta-delete"]({
         resourceParameters: parameters,
         resourceType: 'Patient',
         resourceID: resolvingFrom
-      }).catch(() => {
-        logger.error('An error has occured while removing conflict match tag');
-        return res.status(500).send();
+      }).then(() => true, (err) => {
+        logger.error('An error has occured while removing conflict match tag: ' + err.message);
+        return false;
       });
+      if (!removed) {
+        return res.status(500).send();
+      }
 
       parameters = {
         resourceType: 'Parameters',
@@ -626,14 +633,17 @@ router.post('/resolve-match-issue', async(req, res) => {
         }]
       };
       logger.info('Removing auto match tag');
-      await fhirWrapper["$meta-delete"]({
+      removed = await fhirWrapper["$meta-delete"]({
         resourceParameters: parameters,
         resourceType: 'Patient',
         resourceID: resolvingFrom
-      }).catch(() => {
-        logger.error('An error has occured while removing auto match tag');
-        return res.status(500).send();
+      }).then(() => true, (err) => {
+        logger.error('An error has occured while removing auto match tag: ' + err.message);
+        return false;
       });
+      if (!removed) {
+        return res.status(500).send();
+      }
 
       fhirWrapper.getResource({
         resource: 'Patient',

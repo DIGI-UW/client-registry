@@ -724,24 +724,27 @@ const addPatient = (clientID, patientsBundle, callback) => {
           }
         }
 
-        let parameters = {
-          resourceType: 'Parameters',
-          parameter: [{
-            name: 'meta',
-            valueMeta: {
-              tag: {
-                system: matchIssuesURI,
-                code: 'potentialMatches',
-                display: 'Potential Matches'
+        // a new patient isn't stored yet, so it has no tags to remove
+        if (!newPatient) {
+          let parameters = {
+            resourceType: 'Parameters',
+            parameter: [{
+              name: 'meta',
+              valueMeta: {
+                tag: {
+                  system: matchIssuesURI,
+                  code: 'potentialMatches',
+                  display: 'Potential Matches'
+                }
               }
-            }
-          }]
-        };
-        await fhirWrapper["$meta-delete"]({
-          resourceParameters: parameters,
-          resourceType: 'Patient',
-          resourceID: patient.id
-        });
+            }]
+          };
+          await fhirWrapper["$meta-delete"]({
+            resourceParameters: parameters,
+            resourceType: 'Patient',
+            resourceID: patient.id
+          }).catch((err) => recordTagRemovalFailure(operSummary, patient, 'potentialMatches', err));
+        }
       }
       let existsConflictMatches = false;
       for(const conflict of FHIRConflictsMatches.entry) {
@@ -784,24 +787,27 @@ const addPatient = (clientID, patientsBundle, callback) => {
           }
         }
 
-        let parameters = {
-          resourceType: 'Parameters',
-          parameter: [{
-            name: 'meta',
-            valueMeta: {
-              tag: {
-                system: matchIssuesURI,
-                code: 'conflictMatches',
-                display: 'Conflict On Match'
+        // a new patient isn't stored yet, so it has no tags to remove
+        if (!newPatient) {
+          let parameters = {
+            resourceType: 'Parameters',
+            parameter: [{
+              name: 'meta',
+              valueMeta: {
+                tag: {
+                  system: matchIssuesURI,
+                  code: 'conflictMatches',
+                  display: 'Conflict On Match'
+                }
               }
-            }
-          }]
-        };
-        await fhirWrapper["$meta-delete"]({
-          resourceParameters: parameters,
-          resourceType: 'Patient',
-          resourceID: patient.id
-        });
+            }]
+          };
+          await fhirWrapper["$meta-delete"]({
+            resourceParameters: parameters,
+            resourceType: 'Patient',
+            resourceID: patient.id
+          }).catch((err) => recordTagRemovalFailure(operSummary, patient, 'conflictMatches', err));
+        }
       }
       // end of tagging match issues
       if (matchedGoldenRecords.entry && matchedGoldenRecords.entry.length === 0 && hasHumanAdjudTag && !autoMatchPatientWithHumanAdjudTag) {
@@ -1446,6 +1452,8 @@ const reprocessPatients = () => {
               resourceParameters: parameters,
               resourceType: 'Patient',
               resourceID: patient.resource.id
+            }).catch((err) => {
+              logger.warn(`Could not remove the require-reprocess tag from Patient/${patient.resource.id}, so it will be reprocessed again: ${err.message}`);
             });
           }
           return nxtPatient();
@@ -1456,6 +1464,18 @@ const reprocessPatients = () => {
     });
   });
 };
+
+/**
+ * Records that a match-issue tag couldn't be removed from `patient`. The patient is still matched and saved, so the
+ * operation's AuditEvent gets a minor failure ('4') unless it already has an outcome.
+ */
+function recordTagRemovalFailure(operSummary, patient, code, err) {
+  logger.error(`Could not remove the ${code} tag from Patient/${patient.id}: ${err.message}`);
+  if (!operSummary.outcome) {
+    operSummary.outcome = '4';
+    operSummary.outcomeDesc = `The ${code} tag could not be removed from Patient/${patient.id}: ${err.message}`;
+  }
+}
 
 const getCSVTag = (patient) => {
   let csvTag = patient.meta && patient.meta.tag && patient.meta.tag.find((tag) => {
