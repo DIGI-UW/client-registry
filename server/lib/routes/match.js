@@ -298,10 +298,16 @@ router.post('/resolve-match-issue', async(req, res) => {
             sourceResource: resolvePatientResource.resource,
             ignoreList: [resolvePatientResource.resource.id],
           }, ({
+            error,
             FHIRAutoMatched,
             FHIRPotentialMatches,
             FHIRConflictsMatches
           }) => {
+            if (error) {
+              logger.error('Matching failed while resolving a match issue: ' + error);
+              errorOccured = true;
+              return nxtRes();
+            }
             // Auto matches on a golden record other than the one the reviewer chose are conflicts too, so both
             // sets go through one filter and whatever remains keeps the record flagged.
             FHIRConflictsMatches.entry = FHIRConflictsMatches.entry.concat(FHIRAutoMatched.entry).filter((entry) => {
@@ -1197,7 +1203,11 @@ router.post('/matches', (req, res) => {
   };
   const patientJson = req.body;
 
+  let matchingFailed = false;
   generateScoreMatrix({patient: patientJson, level: 'childMatches',type: 'parent'}, () => {
+    if (matchingFailed) {
+      return res.status(500).send();
+    }
     return res.status(200).send(matchResults);
   });
 
@@ -1230,11 +1240,17 @@ router.post('/matches', (req, res) => {
       sourceResource: patient,
       ignoreList: [],
     }, ({
+      error,
       FHIRAutoMatched,
       FHIRPotentialMatches,
       FHIRConflictsMatches,
       ESMatches
     }) => {
+      if (error) {
+        logger.error('Matching failed while scoring matches: ' + error);
+        matchingFailed = true;
+        return callback();
+      }
 
       let link = patient.link && patient.link.length > 0 ? patient.link[0].other.reference : null;
       let goldenLink = null;
@@ -1399,6 +1415,7 @@ router.post('/matches', (req, res) => {
 router.get('/potential-matches/:id', (req, res) => {
   logger.info("Received a request to get potential matches");
   let matchResults = [];
+  let matchingFailed = false;
   fhirWrapper.getResource({
     resource: 'Patient',
     id: req.params.id,
@@ -1408,6 +1425,9 @@ router.get('/potential-matches/:id', (req, res) => {
      * childMatches are the matches of the submitted patient while grandChildMatches are the matches of the childMatches
      */
     generateScoreMatrix({patient, level: 'childMatches'}, () => {
+      if (matchingFailed) {
+        return res.status(500).send();
+      }
       return res.status(200).send(matchResults);
     });
   });
@@ -1437,11 +1457,17 @@ router.get('/potential-matches/:id', (req, res) => {
       sourceResource: patient,
       ignoreList: [patient.id],
     }, ({
+      error,
       FHIRAutoMatched,
       FHIRPotentialMatches,
       FHIRConflictsMatches,
       ESMatches
     }) => {
+      if (error) {
+        logger.error('Matching failed while finding potential matches: ' + error);
+        matchingFailed = true;
+        return callback();
+      }
       let link = patient.link[0].other.reference;
       let goldenLink = link.split('/')[1];
       const validSystem = generalMixin.getClientIdentifier(patient);

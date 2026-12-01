@@ -90,9 +90,15 @@ describe( "Testing express", () => {
     request.__setFhirResults( `${FHIR_BASE_URL}/Patient?identifier=http://clientregistry.org/openmrs|patient2&_include=Patient:link`, null, JSON.stringify(require("./FHIRResources/patient2andlinkAfterBrokenMatchWithoutRematch.json")) );
     request.__setFhirResults( `${FHIR_BASE_URL}/Patient?identifier=http://clientregistry.org/openmrs|patient3&_include=Patient:link`, null, JSON.stringify(require("./FHIRResources/patient3andlinkAfterBrokenMatchWithoutRematch.json")) );
     request.__setFhirResults( `${ES_BASE_URL}/_refresh`, null, require("./ESResources/refreshindex.json"));
-    request.__setFhirResults( `${ES_BASE_URL}/_search`, require("./ESResources/decisionruleforpatient1.json"), require("./ESResources/searchresultsforpatient1.json"));
-    request.__setFhirResults( `${ES_BASE_URL}/_search`, require("./ESResources/decisionruleforpatient2.json"), require("./ESResources/searchresultsforpatient2.json"));
-    request.__setFhirResults( `${ES_BASE_URL}/_search`, require("./ESResources/decisionruleforpatient3.json"), require("./ESResources/searchresultsforpatient3.json"));
+    // Re-matching the unbroken records finds nothing new
+    const noHits = { took: 0, timed_out: false, hits: { total: { value: 0, relation: "eq" }, max_score: null, hits: [] } };
+    for (const fixture of ["unbreakmatchresources", "patient1andlinkAfterBrokenMatchWithoutRematch", "patient2andlinkAfterBrokenMatchWithoutRematch", "patient3andlinkAfterBrokenMatchWithoutRematch"]) {
+      for (const entry of require(`./FHIRResources/${fixture}.json`).entry) {
+        for (const rule of config.get("rules")) {
+          axios.__setFhirResults(`${ES_BASE_URL}/_search?scroll=1m&size=1000`, buildQuery(entry.resource, rule), noHits);
+        }
+      }
+    }
 
     const brokenPatient3 = require("./FHIRResources/patient3andlinkAfterBrokenMatchWithoutRematch.json");
     const brokenPatient1 = require("./FHIRResources/patient1andlinkAfterBrokenMatchWithoutRematch.json");

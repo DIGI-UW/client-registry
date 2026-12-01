@@ -5,6 +5,7 @@ const async = require('async');
 const fhirWrapper = require('../fhir')();
 const fhirAxios = require('../modules/fhirAxios');
 const matchMixin = require('../mixins/matchMixin');
+const esMatching = require('../esMatching');
 const logger = require('../winston');
 const config = require('../config');
 
@@ -27,6 +28,75 @@ router.get("/CodeSystem/\\$lookup", (req, res) => {
 const operationOutcome = (code, diagnostics) => ({
   resourceType: 'OperationOutcome',
   issue: [{ severity: 'error', code, diagnostics }],
+});
+
+/**
+ * Implements FHIR's Patient/$match: finds the stored records that match the Patient in the `resource` parameter.
+ * `onlyCertainMatches` and `count` are supported.
+ *
+ * Auto matches are graded `certain`, conflicts (auto matches on another golden record) `probable` and potential
+ * matches `possible`, and returned in that order, highest score first. Scores depend on the decision rules rather
+ * than falling between 0 and 1, so each is reported in a match-score extension on `entry.search`, not as
+ * `search.score`.
+ */
+router.post('/Patient/\\$match', (req, res) => {
+  const parameters = (req.body && req.body.resourceType === 'Parameters' && req.body.parameter) || [];
+  const parameter = name => parameters.find(param => param.name === name);
+  const patient = parameter('resource') && parameter('resource').resource;
+  if (!patient || patient.resourceType !== 'Patient') {
+    return res.status(400).json(operationOutcome('invalid', 'Patient/$match needs a Parameters resource with a Patient in the resource parameter'));
+  }
+  if (config.get('matching:tool') !== 'elasticsearch') {
+    // matching:tool "elasticsearch" is the search engine matcher, for Elasticsearch or OpenSearch
+    return res.status(501).json(operationOutcome('not-supported', 'Patient/$match is not supported with the mediator matching tool'));
+  }
+  const onlyCertainMatches = parameter('onlyCertainMatches') && parameter('onlyCertainMatches').valueBoolean === true;
+  const count = parameter('count') && parameter('count').valueInteger;
+
+  esMatching.performMatch({
+    sourceResource: patient,
+    ignoreList: patient.id ? [patient.id] : [],
+  }, ({ error, FHIRAutoMatched, FHIRConflictsMatches, FHIRPotentialMatches, ESMatches }) => {
+    if (error) {
+      logger.error('Patient/$match failed: ' + error);
+      return res.status(500).json(operationOutcome('exception', 'Matching failed'));
+    }
+    const scoreSystem = URI(config.get('systems:CRBaseURI')).segment('StructureDefinition').segment('match-score').toString();
+    const graded = (bundle, results, grade) => bundle.entry.map((entry) => {
+      // a record can match under several rules; its highest score counts
+      const scores = ESMatches.flatMap(esMatch => esMatch[results])
+        .filter(hit => hit._id === entry.resource.id)
+        .map(hit => parseFloat(hit._score));
+      return { resource: entry.resource, grade, score: scores.length ? Math.max(...scores) : undefined };
+    }).sort((a, b) => (b.score || 0) - (a.score || 0));
+
+    let matches = graded(FHIRAutoMatched, 'autoMatchResults', 'certain');
+    if (!onlyCertainMatches) {
+      matches = matches.concat(
+        graded(FHIRConflictsMatches, 'conflictsMatchResults', 'probable'),
+        graded(FHIRPotentialMatches, 'potentialMatchResults', 'possible'),
+      );
+    }
+    // performMatch can list a record more than once, e.g. as an auto match under one rule and a potential match under
+    // another, so each is kept only at its first, strongest grade
+    const seen = new Set();
+    matches = matches.filter(({ resource }) => !seen.has(resource.id) && seen.add(resource.id));
+    if (Number.isInteger(count) && count >= 0) {
+      matches = matches.slice(0, count);
+    }
+    return res.status(200).json({
+      resourceType: 'Bundle',
+      type: 'searchset',
+      total: matches.length,
+      entry: matches.map(({ resource, grade, score }) => {
+        const extension = [{ url: 'http://hl7.org/fhir/StructureDefinition/match-grade', valueCode: grade }];
+        if (score !== undefined) {
+          extension.push({ url: scoreSystem, valueDecimal: score });
+        }
+        return { fullUrl: `Patient/${resource.id}`, resource, search: { mode: 'match', extension } };
+      }),
+    });
+  });
 });
 
 router.get('/:resource?/:id?', (req, res) => {

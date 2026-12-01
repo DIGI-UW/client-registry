@@ -200,6 +200,9 @@ const getESDocument = (query, callback) => {
     .addQuery('size', 1000)
     .toString();
   let scroll_id = null;
+  // A 429 means the search engine is busy, so the same request is retried after a delay, up to three attempts
+  let attempts = 0;
+  let retry = false;
   // Every scroll context stays open for its keep-alive unless it is cleared. Under batch load they reach
   // search.max_open_scroll_context (500 by default) and every later search fails, so it is cleared once
   // all hits are read.
@@ -212,6 +215,8 @@ const getESDocument = (query, callback) => {
           password: config.get('elastic:password'),
         },
       }).then((response) => {
+        attempts = 0;
+        retry = false;
         if(response.data.hits && response.data.hits.hits && Array.isArray(response.data.hits.hits)) {
           documents = documents.concat(response.data.hits.hits);
         }
@@ -233,12 +238,14 @@ const getESDocument = (query, callback) => {
         }
         return callback(null);
       }).catch((err) => {
-        if(err.response && err.response.status === 429) {
+        if(err.response && err.response.status === 429 && ++attempts < 3) {
           logger.warn('ES is overloaded with too many requests, delaying for 2 seconds');
+          retry = true;
           setTimeout(() => {
             return callback(null);
           }, 2000);
         } else {
+          retry = false;
           error = err;
           logger.error(err);
           scroll_id = null;
@@ -247,7 +254,7 @@ const getESDocument = (query, callback) => {
       });
     },
     (callback) => {
-      return callback(null, scroll_id !== null);
+      return callback(null, retry || scroll_id !== null);
     },
     () => {
       if(!lastScrollId) {
@@ -290,18 +297,30 @@ const performMatch = ({
   const FHIRConflictsMatches = {
     entry: []
   };
+  // A failure is reported with empty results, so callers can't mistake it for finding no matches
+  const failed = (err) => callback({
+    error: err,
+    FHIRAutoMatched: { entry: [] },
+    FHIRPotentialMatches: { entry: [] },
+    FHIRConflictsMatches: { entry: [] },
+    ESMatches: [],
+    matchedGoldenRecords: { entry: [] }
+  });
   refreshIndex(() => {
     const decisionRules = config.get('rules');
     async.eachSeries(decisionRules, (decisionRule, nxtRule) => {
       if (decisionRule.matchingType !== 'probabilistic' && decisionRule.matchingType !== 'deterministic') {
         logger.error('Matching type is not specified under decision rule, should be either deterministic or probabilistic');
-        return callback(true);
+        return failed(new Error('A decision rule has no valid matchingType'));
       }
       let esquery = buildQuery(sourceResource, decisionRule);
       if (Object.keys(esquery).length === 0) {
-        return callback(true);
+        return failed(new Error('A decision rule could not be turned into a search'));
       }
       getESDocument(esquery, (err, documents) => {
+        if (err) {
+          return failed(err);
+        }
         if(documents.length === 0) {
           return nxtRule();
         }

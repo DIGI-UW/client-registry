@@ -187,15 +187,29 @@ describe('performMatch', () => {
     expect(result.FHIRAutoMatched.entry).toEqual([]);
   });
 
-  // Suspected bug: the 429 handler only retries while a scroll is in progress; on the first search it waits
-  // 2 seconds and then ends the loop with no hits and no error.
-  test('an ES 429 on the first search waits, then gives up without retrying or reporting an error', async () => {
-    srv.reply = req => (req.path === '/es/patients/_search' ? { status: 429, body: {} } : { body: {} });
+  test('an ES 429 on the first search retries the search after a delay', async () => {
+    let searches = 0;
+    srv.reply = (req) => {
+      if (req.path === '/es/patients/_search') {
+        searches++;
+        return searches === 1 ? { status: 429, body: {} } : { body: esHits([['p-1', 1.5]], 1) };
+      }
+      return { body: searchBundle([{ resource: patient('p-1', 'g'), search: { mode: 'match' } }]) };
+    };
     const started = Date.now();
     const result = await runMatch();
     expect(Date.now() - started).toBeGreaterThanOrEqual(1900);
-    expect(srv.requests.filter(r => r.path === '/es/patients/_search')).toHaveLength(1);
+    expect(searches).toBe(2);
     expect(result.error).toBe(false);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['p-1']);
+  }, 10000);
+
+  test('an ES 429 that persists through three attempts is reported as an error', async () => {
+    srv.reply = req => (req.path === '/es/patients/_search' ? { status: 429, body: {} } : { body: {} });
+    const result = await runMatch();
+    expect(srv.requests.filter(r => r.path === '/es/patients/_search')).toHaveLength(3);
+    expect(result.error).toBeTruthy();
+    expect(result.FHIRAutoMatched.entry).toEqual([]);
   }, 10000);
 
   test('an ES 429 during a scroll retries the same scroll request after a delay', async () => {
@@ -289,12 +303,20 @@ describe('performMatch', () => {
     });
   });
 
-  // Suspected bug: getESDocument reports the error, but performMatch ignores it and returns error: false.
-  test('an ES error is swallowed: no FHIR requests and error is false', async () => {
+  test('an ES error is reported, without any FHIR requests', async () => {
     srv.reply = req => (req.path === '/es/patients/_search' ? { status: 500, body: { error: 'boom' } } : { body: {} });
     const result = await runMatch();
     expect(srv.requests).toHaveLength(2);
-    expect(result.error).toBe(false);
+    expect(result.error).toBeTruthy();
+    expect(result.FHIRAutoMatched.entry).toEqual([]);
     expect(result.FHIRPotentialMatches.entry).toEqual([]);
+    expect(result.FHIRConflictsMatches.entry).toEqual([]);
+  });
+
+  test('a rule that cannot be run is reported as an error', async () => {
+    config.set('rules', [{ ...RULE, matchingType: 'unknown' }]);
+    const result = await runMatch();
+    expect(result.error).toBeTruthy();
+    expect(result.FHIRAutoMatched.entry).toEqual([]);
   });
 });
