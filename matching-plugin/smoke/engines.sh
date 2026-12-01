@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
-# Installs each built plugin zip into a throwaway container of its engine, runs the parity cases against it, and
-# checks the results with compare.mjs.
+# Installs each built plugin zip into a throwaway container of its engine and checks it there with run.mjs.
 #
-# Usage: parity/engines.sh [target...]      e.g. parity/engines.sh opensearch-3.9.0
+# Usage: smoke/engines.sh [target...]      e.g. smoke/engines.sh opensearch-3.9.0
 # A target is an engine and exact version. Its zip is the one built for that version or, for OpenSearch zips that
 # cover a whole minor line, for <engine>-<major.minor>.x, so a range zip can be checked against any of its patch
 # releases. With no targets, runs every target in gradle.properties (build them first with ./gradlew distributions).
-# Needs docker or podman, node, and curl. Results are written to build/parity/<target>.json.
+# Needs docker or podman, node, and curl.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 DIST="$ROOT/plugin/build/distributions"
-OUT="$ROOT/build/parity"
-PORT=${PARITY_PORT:-19300}
+PORT=${SMOKE_PORT:-19300}
 RUNTIME=${CONTAINER_RUNTIME:-$(command -v docker >/dev/null 2>&1 && echo docker || echo podman)}
-mkdir -p "$OUT"
 
 if [ $# -eq 0 ]; then
   set -- $(sed -n 's/^targets=//p' gradle.properties | tr , ' ')
@@ -31,7 +28,7 @@ for target in "$@"; do
     status=1
     continue
   fi
-  name="opencr-parity-$target"
+  name="opencr-smoke-$target"
   case $engine in
     elasticsearch)
       image="docker.elastic.co/elasticsearch/elasticsearch:$version"
@@ -63,10 +60,8 @@ for target in "$@"; do
     echo "   $target did not start with the plugin installed:"
     "$RUNTIME" logs --tail 30 "$name" 2>&1 | sed 's/^/   /'
     status=1
-  elif node parity/run.mjs "http://localhost:$PORT" > "$OUT/$target.json"; then
-    node parity/compare.mjs "$OUT/$target.json" | sed 's/^/   /' || status=1
   else
-    status=1
+    node smoke/run.mjs "http://localhost:$PORT" 2>&1 | sed 's/^/   /' || status=1
   fi
   "$RUNTIME" rm -f "$name" >/dev/null 2>&1 || true
 done

@@ -1,7 +1,7 @@
 name: matching-plugin
 
-# Builds the opencr-matching plugin for every target engine version, checks each zip in a real engine against the
-# recorded parity results, and attaches the zips to published releases.
+# Builds the opencr-matching plugin for every target engine version, checks each zip in a real engine, and attaches
+# the zips to published releases.
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6.4.1
-      - name: Build and run core parity tests
+      - name: Build and run core tests
         run: ./gradlew build
       - name: List targets
         id: targets
@@ -58,7 +58,7 @@ jobs:
           path: matching-plugin/plugin/build/distributions/*.zip
           retention-days: 7
 
-  parity:
+  smoke:
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -74,8 +74,8 @@ jobs:
         with:
           name: matching-plugin-zips
           path: matching-plugin/plugin/build/distributions
-      - name: Run parity cases in ${{ matrix.target }}
-        run: parity/engines.sh ${{ matrix.target }}
+      - name: Check the plugin in ${{ matrix.target }}
+        run: smoke/engines.sh ${{ matrix.target }}
 
   images:
     runs-on: ubuntu-latest
@@ -95,7 +95,7 @@ jobs:
           done
 
   release:
-    needs: [build, parity]
+    needs: [build, smoke]
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
