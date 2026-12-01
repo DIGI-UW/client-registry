@@ -438,17 +438,109 @@ const deleteESDocument = (id, index, callback) => {
   });
 };
 
+const isOk = status => status >= 200 && status <= 299;
+
+/**
+ * Reads the changes to `resource` since `lastSync` from its `_history`, newest first, calling back with an error
+ * if either read fails.
+ *
+ * HAPI 5.x never pages `_history`: it returns one page of the default size with no `next` link, but
+ * reports the full count in `total`. When that happens the history is requested again with `total` as
+ * the page size. Versions of HAPI that page `_history` give a `next` link, which getResource follows,
+ * so this second request never happens and can be removed once those versions are in use.
+ */
+const getHistorySince = (resource, lastSync, callback) => {
+  const query = '_since=' + lastSync;
+  fhirWrapper.getResource({ resource, extraPath: ['_history'], query }, (data, status) => {
+    if (!isOk(status)) {
+      return callback(new Error(`Reading the ${resource} history returned ${status}`));
+    }
+    const entries = data.entry || [];
+    if (typeof data.total !== 'number' || entries.length >= data.total) {
+      return callback(null, entries);
+    }
+    logger.info(`_history returned ${entries.length} of ${data.total} entries, requesting all of them`);
+    fhirWrapper.getResource({ resource, extraPath: ['_history'], query: `${query}&_count=${data.total}` }, (all, allStatus) => {
+      if (!isOk(allStatus)) {
+        return callback(new Error(`Reading the full ${resource} history returned ${allStatus}`));
+      }
+      return callback(null, all.entry || []);
+    });
+  });
+};
+
+/** Calls back with the ids of every document in the Elasticsearch index `index`, or an error. */
+const getESDocumentIds = (index, callback) => {
+  const auth = {
+    username: config.get('elastic:username'),
+    password: config.get('elastic:password'),
+  };
+  const ids = [];
+  let scrollId = null;
+  let url = URI(config.get('elastic:server')).segment(index).segment('_search').addQuery('scroll', '1m').toString();
+  let body = { size: 1000, _source: false, query: { match_all: {} } };
+  const scrollUrl = URI(config.get('elastic:server')).segment('_search').segment('scroll').toString();
+  const clearScroll = (err) => {
+    if (!scrollId) {
+      return callback(err, ids);
+    }
+    axios.delete(scrollUrl, { data: { scroll_id: [scrollId] }, auth }).catch((clearErr) => {
+      logger.warn('Failed to clear ES scroll context: ' + clearErr.message);
+    }).then(() => callback(err, ids));
+  };
+  const nextPage = () => {
+    axios.post(url, body, { auth }).then(response => {
+      const hits = (response.data.hits && response.data.hits.hits) || [];
+      scrollId = response.data._scroll_id || scrollId;
+      for (const hit of hits) {
+        ids.push(hit._id);
+      }
+      if (hits.length === 0 || !response.data._scroll_id) {
+        return clearScroll();
+      }
+      url = scrollUrl;
+      body = { scroll: '1m', scroll_id: scrollId };
+      return nextPage();
+    }, err => clearScroll(err));
+  };
+  nextPage();
+};
+
+/**
+ * Removes from the Elasticsearch index `index` every document whose id is not in `seenIds`, the ids a full
+ * read of `resource` returned. A document can also be missing from `seenIds` because its resource was
+ * written after the read passed it, so each one is only deleted once FHIR confirms the resource is gone.
+ */
+const pruneESIndex = (index, resource, seenIds, callback) => {
+  getESDocumentIds(index, (err, esIds) => {
+    if (err) {
+      logger.error('Could not list the ES documents to remove deleted ' + resource + ' records: ' + err.message);
+      return callback();
+    }
+    const candidates = esIds.filter(id => !seenIds.has(id));
+    async.eachSeries(candidates, (id, next) => {
+      fhirWrapper.getResource({ resource, id, noCaching: true }, (data, statusCode) => {
+        if (statusCode === 404 || statusCode === 410) {
+          return deleteESDocument(id, index, () => next());
+        }
+        return next();
+      });
+    }, () => callback());
+  });
+};
+
 const fhir2ES = ({
   lastSync,
   patientsBundle
 }, callback) => {
   // lastSync must be an ISO 8601 date (optionally with time and offset) in extended format, since it is
-  // sent to FHIR as _since unchanged.
+  // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource is
+  // read by search and documents for resources that no longer exist are removed.
   const validLastSync = typeof lastSync === 'string' && /^\d{4}-\d{2}-\d{2}/.test(lastSync) && isValid(parseISO(lastSync));
-  if (!validLastSync) {
-    lastSync = '1970-01-01T00:00:00';
-  }
+  const hasPatientsBundle = Boolean(patientsBundle && Array.isArray(patientsBundle.entry) && patientsBundle.entry.length > 0);
   let newLastSyncTime;
+  // A failed read leaves the sync time alone, so the next run reads the same changes again
+  let readFailed = false;
   const relId = config.get('structureDefinition:reportRelationship');
   fhirWrapper.getResource({
     resource: 'Basic',
@@ -516,36 +608,49 @@ const fhir2ES = ({
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
               let resourceData = [];
-              const promise = new Promise(resolve => {
-                if (
-                  patientsBundle &&
-                  patientsBundle.entry &&
-                  Array.isArray(patientsBundle.entry) &&
-                  patientsBundle.entry.length > 0
-                ) {
+              const promise = new Promise((resolve, reject) => {
+                if (hasPatientsBundle) {
                   resourceData = resourceData.concat(patientsBundle.entry);
                   resolve();
-                } else {
+                } else if (!validLastSync) {
+                  // A search returns current versions only, and never deleted resources.
                   fhirWrapper.getResource({
                     resource: orderedResource.resource,
-                    extraPath: ['_history'],
-                    query: '_since=' + lastSync,
-                  }, data => {
-                    if(data.entry) {
-                      data.entry = data.entry.reverse();
-                      resourceData = resourceData.concat(data.entry);
+                    query: '_count=200',
+                  }, (data, status) => {
+                    if (!isOk(status)) {
+                      return reject(new Error(`Searching ${orderedResource.resource} returned ${status}`));
                     }
+                    resourceData = resourceData.concat(data.entry || []);
+                    resolve();
+                  });
+                } else {
+                  getHistorySince(orderedResource.resource, lastSync, (err, entries) => {
+                    if (err) {
+                      return reject(err);
+                    }
+                    resourceData = resourceData.concat(entries);
                     resolve();
                   });
                 }
               });
               promise.then(() => {
                 logger.info('Writting resource data for resource ' + orderedResource.resource + ' into elastic search');
-                const processedRecords = [];
+                const processedRecords = new Set();
                 let count = 1;
                 async.eachSeries(resourceData, (data, next) => {
                   logger.info('processing ' + count + '/' + resourceData.length + ' records of resource ' + orderedResource.resource);
                   count++;
+                  // History lists versions newest first, so the first entry for an id is its current
+                  // state, either a version to index or its deletion; older entries for it are skipped.
+                  const entryId = data.resource ? data.resource.id : data.fullUrl && data.fullUrl.split('/').pop();
+                  if (entryId) {
+                    const key = (data.resource ? data.resource.resourceType : orderedResource.resource) + '/' + entryId;
+                    if (processedRecords.has(key)) {
+                      return next();
+                    }
+                    processedRecords.add(key);
+                  }
                   if(data.resource &&
                     (!data.resource.link ||
                     (data.resource.link && Array.isArray(data.resource.link) && data.resource.link.length === 0) ||
@@ -574,14 +679,6 @@ const fhir2ES = ({
                     }
                   } else {
                     const id = data.resource.resourceType + '/' + data.resource.id;
-                    const processed = processedRecords.find(record => {
-                      return record === id;
-                    });
-                    if (processed) {
-                      return next();
-                    } else {
-                      processedRecords.push(id);
-                    }
                     let queries = [];
                     // just in case there are multiple queries
                     if (orderedResource.query) {
@@ -677,8 +774,17 @@ const fhir2ES = ({
                   }
                 }, () => {
                   logger.info('Done Writting resource data for resource ' + orderedResource.name + ' into elastic search');
-                  return nxtResource();
+                  // Only a full read of the report's own resource can tell which of its documents are stale.
+                  if (validLastSync || hasPatientsBundle || orderedResource !== reportDetails) {
+                    return nxtResource();
+                  }
+                  const seenIds = new Set(resourceData.filter(entry => entry.resource).map(entry => entry.resource.id));
+                  pruneESIndex(reportDetails.name, orderedResource.resource, seenIds, () => nxtResource());
                 });
+              }, (err) => {
+                logger.error(`Not syncing ${orderedResource.resource} to Elasticsearch, it will be retried on the next run: ${err.message}`);
+                readFailed = true;
+                return nxtResource();
               });
             }, () => {
               if (
@@ -688,6 +794,8 @@ const fhir2ES = ({
                 patientsBundle.entry.length > 0
               ) {
                 return callback();
+              } else if (readFailed) {
+                return callback(true);
               } else {
                 generalMixin.updateConfigFile(['sync', 'lastFHIR2ESSync'], newLastSyncTime, () => {
                   return callback();

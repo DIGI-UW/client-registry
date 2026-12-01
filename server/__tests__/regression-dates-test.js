@@ -4,7 +4,7 @@
  * `moment`. The clock is fixed by replacing `Date`, and expectations are built in local time, so these pass in any
  * time zone.
  */
-const mockSync = { historyQueries: [], configUpdates: [] };
+const mockSync = { historyQueries: [], searchQueries: [], configUpdates: [] };
 
 jest.mock('../lib/fhir', () => () => ({
   getResource({ resource, extraPath = [], query }, callback) {
@@ -13,9 +13,10 @@ jest.mock('../lib/fhir', () => () => ({
     }
     if (extraPath.includes('_history')) {
       mockSync.historyQueries.push(query);
-      return callback({ resourceType: 'Bundle', entry: [] });
+      return callback({ resourceType: 'Bundle', entry: [] }, 200);
     }
-    return callback({ resourceType: 'Bundle', entry: [] });
+    mockSync.searchQueries.push(query);
+    return callback({ resourceType: 'Bundle', entry: [] }, 200);
   },
 }));
 jest.mock('../lib/tools/structureDefinition', () => (sd, callback) => callback(null, { _type: 'Patient' }));
@@ -123,6 +124,7 @@ describe('fhir2ES lastSync', () => {
   const { fhir2ES } = require('../lib/tools/cacheFHIR');
   const sync = (lastSync) => new Promise((resolve) => {
     mockSync.historyQueries = [];
+    mockSync.searchQueries = [];
     mockSync.configUpdates = [];
     fhir2ES({ lastSync }, (err) => resolve(err));
   });
@@ -146,9 +148,10 @@ describe('fhir2ES lastSync', () => {
     ['2020-13-45T99:99:99'],
     ['2020-02-30T00:00:00'],
     ['20201214'],
-  ])('syncs from 1970 when lastSync is %p', async (lastSync) => {
+  ])('reads every patient by search when lastSync is %p', async (lastSync) => {
     await sync(lastSync);
-    expect(mockSync.historyQueries).toEqual(['_since=1970-01-01T00:00:00']);
+    expect(mockSync.historyQueries).toEqual([]);
+    expect(mockSync.searchQueries).toEqual(['_count=200']);
   });
 
   test('records the sync start as local time without an offset', async () => {

@@ -137,11 +137,14 @@ describe('getResource', () => {
     expect(data.entry.map(e => e.resource.id)).toEqual(['p2']);
   });
 
-  test('a _count inside query disables following next links', async () => {
-    srv.reply = () => ({ body: bundle(['p1'], `${srv.base}/fhir?page=2`) });
-    const { data } = await getResource({ resource: 'Patient', query: '_count=10' });
-    expect(srv.requests.map(r => r.url)).toEqual(['/fhir/Patient?_count=10']);
-    expect(data.entry).toHaveLength(1);
+  test('a _count inside query sets the page size and every next link is still followed', async () => {
+    srv.reply = req => (req.url === '/fhir/Patient?_count=1'
+      ? { body: { ...bundle(['p1'], `${srv.base}/fhir?page=2`), total: 2 } }
+      : { body: { ...bundle(['p2']), total: 2 } });
+    const { data } = await getResource({ resource: 'Patient', query: '_count=1' });
+    expect(srv.requests.map(r => r.url)).toEqual(['/fhir/Patient?_count=1', '/fhir?page=2']);
+    expect(data.entry.map(e => e.resource.id)).toEqual(['p1', 'p2']);
+    expect(data.total).toBe(2);
   });
 
   test('a supplied url is fetched as-is and its next link is not followed', async () => {
@@ -156,6 +159,27 @@ describe('getResource', () => {
     expect(status).toBe(400);
     expect(data).toEqual({ entry: [] });
     expect(srv.requests).toHaveLength(0);
+  });
+
+  test('an empty page after the first keeps the entries already read', async () => {
+    srv.reply = req => (req.url === '/fhir/Patient?_count=1'
+      ? { body: bundle(['p1'], `${srv.base}/fhir?page=2`) }
+      : { body: bundle([]) });
+    const { data, status } = await getResource({ resource: 'Patient', query: '_count=1' });
+    expect(status).toBe(200);
+    expect(data.entry.map(e => e.resource.id)).toEqual(['p1']);
+  });
+
+  test('an error on a page after the first stops paging and is returned as the status', async () => {
+    srv.reply = (req) => {
+      if (req.url === '/fhir/Patient?_count=1') return { body: bundle(['p1'], `${srv.base}/fhir?page=2`) };
+      if (req.url === '/fhir?page=2') return { status: 410, body: { resourceType: 'OperationOutcome', issue: [] } };
+      return { body: bundle(['p3']) };
+    };
+    const { data, status } = await getResource({ resource: 'Patient', query: '_count=1' });
+    expect(status).toBe(410);
+    expect(srv.requests.map(r => r.url)).toEqual(['/fhir/Patient?_count=1', '/fhir?page=2']);
+    expect(data.entry.map(e => e.resource.id)).toEqual(['p1']);
   });
 
   test('a non-2xx JSON response is returned as the data with its status', async () => {
