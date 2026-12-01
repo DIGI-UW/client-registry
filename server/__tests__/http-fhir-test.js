@@ -322,14 +322,23 @@ describe('$meta-delete', () => {
     expect(req.body).toEqual(params);
   });
 
-  test('a network error rejects', async () => {
+  test('a network error rejects with the request error', async () => {
     config.set('fhirServer:baseURL', `${await closedPortUrl()}/fhir`);
-    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' })).rejects.toBeUndefined();
+    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' }))
+      .rejects.toMatchObject({ code: 'ECONNREFUSED' });
   });
 
-  // Suspected bug: the status check (< 200 && > 299) can never be true, so failures still resolve.
-  test('a non-2xx response still resolves', async () => {
-    srv.reply = () => ({ status: 500, body: {} });
-    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' })).resolves.toBeUndefined();
+  test('a non-2xx response rejects with the status and body', async () => {
+    const outcome = { resourceType: 'OperationOutcome', issue: [{ severity: 'error' }] };
+    srv.reply = () => ({ status: 404, body: outcome });
+    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' }))
+      .rejects.toMatchObject({ message: '$meta-delete on Patient/p1 returned 404', statusCode: 404, body: outcome });
+  });
+
+  test('a redirect rejects, because the tag was not removed', async () => {
+    srv.reply = req => ({ status: 301, headers: { Location: `/secure${req.url}` }, body: {} });
+    await expect(fhirWrapper['$meta-delete']({ resourceParameters: params, resourceType: 'Patient', resourceID: 'p1' }))
+      .rejects.toMatchObject({ statusCode: 301 });
+    expect(srv.requests).toHaveLength(1);
   });
 });
