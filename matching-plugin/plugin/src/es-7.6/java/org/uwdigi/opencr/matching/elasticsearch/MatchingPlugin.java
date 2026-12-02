@@ -4,6 +4,7 @@
 package org.uwdigi.opencr.matching.elasticsearch;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
@@ -49,7 +50,7 @@ public class MatchingPlugin extends Plugin implements ScriptPlugin {
 
         @Override
         public Set<ScriptContext<?>> getSupportedContexts() {
-            return Set.of(ScoreScript.CONTEXT);
+            return Collections.singleton(ScoreScript.CONTEXT);
         }
     }
 

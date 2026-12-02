@@ -10,9 +10,9 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// The oldest supported engines (Elasticsearch 7.9, OpenSearch 2.1) run plugins on Java 11.
+// Elasticsearch 7.x supports running on Java 8.
 tasks.named('compileJava') {
-    options.release = 11
+    options.release = 8
 }
 
 tasks.named('test') {
