@@ -102,7 +102,7 @@ module.exports = () => ({
         };
         url = false;
         request.get(options, (err, res, body) => {
-          statusCode = res.statusCode;
+          statusCode = res?.statusCode ?? 500;
           if (res && (res.statusCode < 200 || res.statusCode > 299) && res.statusCode !== 404) {
             logger.error(body);
           }
