@@ -1,0 +1,20 @@
+subprojects {
+    group = 'org.uwdigi.opencr'
+
+    repositories {
+        mavenCentral()
+    }
+
+    plugins.withType(JavaPlugin).configureEach {
+        java {
+            // Compiles with JDK 21; each source set sets its own --release for the engines it targets.
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(21)
+            }
+        }
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+            options.compilerArgs += ['-Xlint:all,-options,-processing', '-Werror']
+        }
+    }
+}

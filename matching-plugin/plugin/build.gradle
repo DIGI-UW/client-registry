@@ -1,0 +1,143 @@
+/*
+ * Builds the matching plugin for each engine version in the `targets` property (see gradle.properties), producing
+ * build/distributions/opencr-matching-<version>-<engine>-<engine version>.zip for each.
+ *
+ * Engines load a plugin only if it was built for their version, so every target compiles the glue for its engine's
+ * plugin API (src/<api>/java) against that version's server jar, and packages it with :core and its dependencies.
+ * Elasticsearch and OpenSearch before 2.13 require an exact version match. OpenSearch 2.13 and later accept a version
+ * range, so those zips declare ~major.minor.0, cover every patch release of their minor line, and are named
+ * <engine>-<major.minor>.x.
+ */
+plugins {
+    id 'java'
+}
+
+/**
+ * Plugin API generations, oldest first: the first version each applies to, its glue source directory, and the Java
+ * release the engine requires of plugins. A version uses the last generation whose first version it has reached.
+ */
+def API_GENERATIONS = [
+    elasticsearch: [
+        ['7.6',  'es-7.6',  8],
+        ['7.15', 'es-7.15', 8],
+        ['8.0',  'es-7.15', 17],
+        ['8.7',  'es-8.7',  17],
+        ['9.0',  'es-8.7',  21],
+    ],
+    opensearch: [
+        ['2.1',  'os-2.1',  11],
+        ['2.10', 'os-2.10', 11],
+        ['3.0',  'os-2.10', 21],
+    ],
+]
+
+/** The newest minor line whose plugin API has been checked against the glue. Newer lines are refused until checked. */
+def CHECKED_THROUGH = [elasticsearch: '9.5', opensearch: '3.9']
+
+/** The first OpenSearch version that accepts a version range in the plugin descriptor. */
+def OPENSEARCH_RANGES_FROM = '2.13'
+
+def compareVersions = { String a, String b ->
+    def (x, y) = [a, b].collect { it.tokenize('.').collect { it as int } }
+    for (int i = 0; i < [x.size(), y.size()].min(); i++) {
+        if (x[i] != y[i]) {
+            return x[i] <=> y[i]
+        }
+    }
+    0
+}
+
+def targets = providers.gradleProperty('targets').get().split(',').collect { it.trim() }.findAll { it }.collect { target ->
+    def matcher = target =~ /^(elasticsearch|opensearch)-((\d+\.\d+)\.\d+)$/
+    if (!matcher.matches()) {
+        throw new GradleException("Target '${target}' must look like elasticsearch-8.19.25 or opensearch-3.9.0")
+    }
+    def (engine, version, line) = [matcher.group(1), matcher.group(2), matcher.group(3)]
+    def generations = API_GENERATIONS[engine]
+    def api = generations.findAll { compareVersions(line, it[0]) >= 0 }.with { it ? it.last() : null }
+    if (api == null || compareVersions(line, CHECKED_THROUGH[engine]) > 0) {
+        throw new GradleException("No plugin API mapping for ${engine} ${line}.x; supported: ${generations[0][0]} to ${CHECKED_THROUGH[engine]}")
+    }
+    def ranged = engine == 'opensearch' && compareVersions(line, OPENSEARCH_RANGES_FROM) >= 0
+    [name: target, engine: engine, version: version, glue: api[1], release: api[2],
+     covers: ranged ? "${line}.x" : version, range: ranged ? "~${line}.0" : null,
+     sourceSet: target.replaceAll(/[^A-Za-z0-9]/, '_')]
+}
+
+def descriptor = { Map t ->
+    def props = [
+        description: 'Scores documents by string similarity for OpenCR record matching',
+        version: project.version,
+        name: 'opencr-matching',
+        classname: "org.uwdigi.opencr.matching.${t.engine}.MatchingPlugin",
+        'java.version': t.release,
+    ]
+    if (t.range) {
+        props.dependencies = "{ opensearch: \"${t.range}\" }"
+    } else {
+        props["${t.engine}.version"] = t.version
+    }
+    // Elasticsearch 8+ rejects properties it does not know; these were optional before and are required by OpenSearch.
+    if (t.engine == 'opensearch') {
+        props['custom.foldername'] = ''
+    }
+    if (t.engine == 'opensearch' || t.version.startsWith('7.')) {
+        props['extended.plugins'] = ''
+        props['has.native.controller'] = 'false'
+    }
+    props.collect { k, v -> "${k}=${v}" }.join('\n') + '\n'
+}
+
+def distributions = tasks.register('distributions') {
+    group = 'build'
+    description = 'Builds the plugin zip for every target.'
+}
+
+targets.each { t ->
+    def sourceSet = sourceSets.create(t.sourceSet) {
+        java.srcDirs = ["src/${t.glue}/java"]
+    }
+    dependencies {
+        add(sourceSet.implementationConfigurationName, project(':core'))
+        add(sourceSet.compileOnlyConfigurationName, "org.${t.engine}:${t.engine}:${t.version}")
+    }
+    tasks.named(sourceSet.compileJavaTaskName, JavaCompile) {
+        options.release = t.release
+    }
+
+    def jar = tasks.register("${t.sourceSet}Jar", Jar) {
+        archiveBaseName = "opencr-matching-${t.engine}"
+        archiveVersion = "${project.version}-${t.covers}"
+        from sourceSet.output
+    }
+
+    def writeDescriptor = tasks.register("${t.sourceSet}Descriptor") {
+        def out = layout.buildDirectory.file("descriptors/${t.name}/plugin-descriptor.properties")
+        def content = descriptor(t)
+        inputs.property('content', content)
+        outputs.file(out)
+        doLast {
+            out.get().asFile.text = content
+        }
+    }
+
+    def zip = tasks.register("${t.sourceSet}Zip", Zip) {
+        group = 'build'
+        description = "Builds the plugin zip for ${t.engine} ${t.covers}."
+        archiveFileName = "opencr-matching-${project.version}-${t.engine}-${t.covers}.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        // Engine runtime classes are provided by the engine; everything else the plugin needs ships in the zip.
+        from(writeDescriptor)
+        from(jar)
+        from(configurations.named(sourceSet.runtimeClasspathConfigurationName))
+        from(rootProject.file('LICENSE.txt'))
+        from(rootProject.file('NOTICE.txt'))
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    distributions.configure { dependsOn zip }
+}
+
+tasks.named('assemble') {
+    dependsOn distributions
+}

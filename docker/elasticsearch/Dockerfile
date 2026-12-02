@@ -1,7 +1,15 @@
-FROM elasticsearch:7.9.1
+# Elasticsearch with the plugins OpenCR needs: analysis-phonetic and opencr-matching, built from matching-plugin/.
+# Build with matching-plugin/ as the context:
+#   docker build -f docker/elasticsearch/Dockerfile matching-plugin
+ARG ELASTICSEARCH_VERSION=7.9.1
 
-RUN /usr/share/elasticsearch/bin/elasticsearch-plugin install analysis-phonetic
+FROM eclipse-temurin:21.0.13_9-jdk AS plugin
+ARG ELASTICSEARCH_VERSION
+WORKDIR /build
+COPY . .
+RUN ./gradlew --no-daemon -q :plugin:distributions -Ptargets=elasticsearch-${ELASTICSEARCH_VERSION}
 
-RUN curl -LO https://github.com/intrahealth/client-registry/blob/master/tools/string-similarity-scoring-0.0.6-es7.9.1.zip?raw=true
-RUN mv string-similarity-scoring-0.0.6-es7.9.1.zip?raw=true string-similarity-scoring-0.0.6-es7.9.1.zip
-RUN /usr/share/elasticsearch/bin/elasticsearch-plugin install file:./string-similarity-scoring-0.0.6-es7.9.1.zip
+FROM elasticsearch:${ELASTICSEARCH_VERSION}
+COPY --from=plugin /build/plugin/build/distributions/*.zip /tmp/opencr-matching.zip
+RUN bin/elasticsearch-plugin install --batch analysis-phonetic \
+ && bin/elasticsearch-plugin install --batch file:///tmp/opencr-matching.zip

@@ -158,6 +158,7 @@ test.each([
   ['phonetic plugin missing', 'node1 string-similarity-scoring 1.0\n', true],
   ['similarity plugin missing', 'node1 analysis-phonetic 7.10.2\n', true],
   ['record-linkage accepted in place of string-similarity-scoring', 'node1 analysis-phonetic\nnode1 record-linkage\n', false],
+  ['opencr-matching accepted in place of string-similarity-scoring', 'node1 analysis-phonetic\nnode1 opencr-matching 1.0.0\n', false],
   ['empty plugin list', '', true],
 ])('%s', async (name, plugins, expected) => {
   config.set('app:installed', true);

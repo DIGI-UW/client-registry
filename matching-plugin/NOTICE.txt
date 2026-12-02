@@ -1,0 +1,8 @@
+OpenCR matching plugin
+Copyright UW DIGI
+
+Derived from:
+- similarity-scoring (https://github.com/intrahealth/similarity-scoring), Apache License 2.0
+- record-linkage (https://github.com/DigitalSQR/record-linkage), Apache License 2.0, Copyright OpenSearch Contributors
+
+Uses java-string-similarity (https://github.com/tdebatty/java-string-similarity), MIT License.

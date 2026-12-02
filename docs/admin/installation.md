@@ -56,7 +56,19 @@ The phonetic analysis package must be installed. For example:
 /usr/share/opensearch/bin/opensearch-plugin install analysis-phonetic
 ```
 
-The string similarity plugin must be installed. See: <https://github.com/DigitalSQR/record-linkage/releases>
+The `opencr-matching` plugin must be installed, built for your OpenSearch version: for 2.13 and later, any patch
+release of your minor version; before 2.13, your exact version. The versions built and tested are listed under
+`targets` in `matching-plugin/gradle.properties`. Build it from `matching-plugin/` in this repository, as described in `matching-plugin/README.md`:
+
+```sh
+cd matching-plugin
+./gradlew distributions -Ptargets=opensearch-<version>
+/usr/share/opensearch/bin/opensearch-plugin install file://$PWD/plugin/build/distributions/opencr-matching-<plugin version>-opensearch-*.zip
+```
+
+If the older `record-linkage` plugin is installed, remove it first
+(`/usr/share/opensearch/bin/opensearch-plugin remove record-linkage`): both provide the same script language, and
+OpenSearch will not start with both installed.
 
 Once installed and started, ensure that opensearch is up and running:
 
@@ -78,7 +90,20 @@ The phonetic analysis package must be installed. For example:
 /usr/share/elasticsearch/bin/elasticsearch-plugin install analysis-phonetic
 ```
 
-The string similarity plugin must be installed. See: <https://github.com/intrahealth/similarity-scoring>
+The `opencr-matching` plugin must be installed, built for your exact Elasticsearch version, including the patch
+release. The versions built and tested are listed under `targets` in
+`matching-plugin/gradle.properties`. Build it from `matching-plugin/` in this repository, as described in
+`matching-plugin/README.md`:
+
+```sh
+cd matching-plugin
+./gradlew distributions -Ptargets=elasticsearch-<version>
+/usr/share/elasticsearch/bin/elasticsearch-plugin install file://$PWD/plugin/build/distributions/opencr-matching-<plugin version>-elasticsearch-<version>.zip
+```
+
+If the older `string-similarity-scoring` plugin is installed, remove it first
+(`/usr/share/elasticsearch/bin/elasticsearch-plugin remove string-similarity-scoring`): both provide the same script
+language, and Elasticsearch will not start with both installed.
 
 Once installed and started, ensure that ES is up and running:
 

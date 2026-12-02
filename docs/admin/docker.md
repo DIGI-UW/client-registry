@@ -43,7 +43,7 @@ docker --version
 Start ElasticSearch and HAPI FHIR Server using Docker.
 
 !!! warning
-    You cannot use the existing hosted ElasticSearch image because OpenCR requires two plugins to be installed. The docker-compose file provided uses the Dockerfile-es which builds an ES image with the plugins.
+    You cannot use the existing hosted ElasticSearch image because OpenCR requires two plugins to be installed. The docker-compose files use images built from `docker/elasticsearch/Dockerfile` and `docker/opensearch/Dockerfile`, which build the opencr-matching plugin from `matching-plugin/`.
 
 ```sh
 docker compose up fhir es

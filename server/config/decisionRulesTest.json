@@ -15,7 +15,7 @@
       "values": "either conservative, moderate or greedy"
     },
     "supported_algorithms": {
-      "elasticsearch": ["https://github.com/intrahealth/similarity-scoring"]
+      "elasticsearch": ["matching-plugin/README.md"]
     }
   },
   "rules": [{
