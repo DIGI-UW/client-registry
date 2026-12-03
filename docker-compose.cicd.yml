@@ -4,7 +4,7 @@ services:
 
   opencr:
     container_name: opencr
-    image: intrahealth/opencr
+    image: itechuw/opencr
     ports:
       - "3000:3000"
     depends_on:
@@ -28,7 +28,7 @@ services:
 
   opensearch:
     container_name: opensearch
-    image: intrahealth/opensearch:latest
+    image: itechuw/opensearch:latest
     environment:
       - cluster.name=opensearch-cluster
       - node.name=opensearch-node1

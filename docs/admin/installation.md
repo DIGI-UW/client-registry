@@ -118,7 +118,7 @@ Status should be yellow for a single-node cluster.
 Clone the repository into a directory of choice.
 
 ```
-git clone https://github.com/intrahealth/client-registry.git
+git clone https://github.com/DIGI-UW/client-registry.git
 ```
 
 Build the web interface, which is written to `server/gui`.

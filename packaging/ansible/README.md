@@ -1,3 +1,3 @@
 # Ansible
 
-The latest version of these docs are at: [https://intrahealth.github.io/client-registry-docs/dev/ansible/](https://intrahealth.github.io/client-registry-docs/dev/ansible/)
+The latest version of these docs are at: [https://digi-uw.github.io/client-registry/admin/ansible/](https://digi-uw.github.io/client-registry/admin/ansible/)

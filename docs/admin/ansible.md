@@ -11,7 +11,7 @@ You must have a local VM or remote server. See `/packaging/vagrant/centos` for a
 Clone the main repository. The Ansible playbooks and templates are in that folder.
 
 ```
-git clone https://github.com/intrahealth/client-registry.git
+git clone https://github.com/DIGI-UW/client-registry.git
 cd client-registry/packaging/ansible
 ```
 
@@ -142,10 +142,10 @@ ansible-playbook -i hosts servercerts.yaml -e user=opencr
 
 Test (for servers not localhost):
 ```
-# this assumes the server cert and client cert are in this (/packaging/ansible) directory
-# replace the path to your copy of the repo
+# run from the root of this repository
+# this assumes the server cert and client cert are in the packaging/ansible directory
 # replace the ip address of the server
-curl --cert ansible.p12 --cert-type p12 --cacert server_cert.pem -d @/Users/richard/src/github.com/intrahealth/client-registry/DemoData/patient1_openmrs.json -H "Content-Type: application/json" -XPOST https://172.16.168.172:3000/Patient
+curl --cert packaging/ansible/ansible.p12 --cert-type p12 --cacert packaging/ansible/server_cert.pem -d @DemoData/patient1_openmrs.json -H "Content-Type: application/json" -XPOST https://172.16.168.172:3000/Patient
 ```
 
 ## Add additional user public keys

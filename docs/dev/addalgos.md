@@ -15,4 +15,4 @@ If more are required or revisions needed, the recommended approach is to:
 * Write and test the primary algorithm code as an ElasticSearch plugin. This ensures performance, usage in the broader ElasticSearch community, and a platform to test for accuracy.
 * Add hooks into the OpenCR Service to support the algorithm.
 * Add a decision rules template to show how to use the plugin for end users.
-* Determine if the plugin is required. If so, see the code in this [config](https://github.com/intrahealth/client-registry/blob/master/server/lib/prerequisites.js)
+* Determine if the plugin is required. If so, see the code in this [config](https://github.com/DIGI-UW/client-registry/blob/main/server/lib/prerequisites.js)

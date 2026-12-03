@@ -28,7 +28,7 @@ These instructions have been tested on Linux and macOS.
 - Clone the repository and change directory into the root folder.
 
 ```sh
-https://github.com/intrahealth/client-registry.git
+https://github.com/DIGI-UW/client-registry.git
 cd client-registry
 ```
 
@@ -118,7 +118,7 @@ With that config in place we need to volume in this new config file into our `do
 ```yml
   opencr:
     container_name: opencr
-    image: intrahealth/opencr
+    image: itechuw/opencr
     ports:
       - "3000:3000"
     depends_on:

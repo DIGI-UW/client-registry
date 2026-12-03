@@ -12,7 +12,7 @@ services:
 
   es:
     container_name: es
-    image: intrahealth/elasticsearch:latest
+    image: itechuw/elasticsearch:latest
     environment:
       - node.name=es01
       - discovery.type=single-node

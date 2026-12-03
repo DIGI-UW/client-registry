@@ -7,7 +7,7 @@ OpenCR is not one application, instead it's a set of applications that work toge
 
 The OpenCR architecture includes:
 
-* The [**OpenCR Service**](https://github.com/intrahealth/client-registry): The API for managing queries, routing traffic to the components, and overall entrypoint. It is written in Node JS.
+* The [**OpenCR Service**](https://github.com/DIGI-UW/client-registry): The API for managing queries, routing traffic to the components, and overall entrypoint. It is written in Node JS.
 * The [**HAPI FHIR Server**](http://hapifhir.io): HAPI is the reference FHIR server in Java and scalable into production environments.
 * Either [**OpenSearch**](https://opensearch.org/) or [**ElasticSearch**](http://elastic.co/products/elasticsearch): Both OpenSearch and Elasticsearch are powerful search engines that are highly performant. One of them must be installed, not both, however we do recommend OpenSearch to be used only because of the license restrictions with ElasticSearch.
 * An **optional UI** to view and break matches between records, and view matching histories (audit events).

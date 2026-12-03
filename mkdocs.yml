@@ -2,11 +2,11 @@
 site_name: "OpenCR Documentation"
 site_description: "Technical documentation for the Open Client Registry"
 site_author: "IntraHealth"
-site_url: "https://github.com/intrahealth/client-registry"
+site_url: "https://digi-uw.github.io/client-registry/"
 
 # Repository
-repo_name: "intrahealth/client-registry"
-repo_url: "https://github.com/intrahealth/client-registry"
+repo_name: "DIGI-UW/client-registry"
+repo_url: "https://github.com/DIGI-UW/client-registry"
 
 # Copyright
 copyright: "Copyright &copy; 2020 IntraHealth International"
@@ -96,7 +96,7 @@ plugins:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/intrahealth/client-registry
+      link: https://github.com/DIGI-UW/client-registry
 
 
 # theme:

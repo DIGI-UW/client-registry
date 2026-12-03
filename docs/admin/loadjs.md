@@ -1,6 +1,6 @@
 # Load Demo Data (JavaScript)
 
-Demonstration data is provided in the /tests directory in the [code repository](https://github.com/intrahealth/client-registry). 
+Demonstration data is provided in the /tests directory in the [code repository](https://github.com/DIGI-UW/client-registry). 
 
 ## Install the Node Packages
 

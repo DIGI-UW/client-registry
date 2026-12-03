@@ -20,7 +20,7 @@
 
   - name: git clone repo
     git:
-      repo: 'https://github.com/intrahealth/client-registry.git'
+      repo: 'https://github.com/DIGI-UW/client-registry.git'
       dest: /home/{{ user }}/client-registry
       clone: yes
       update: yes

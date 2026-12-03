@@ -1,10 +1,10 @@
 # Open Client Registry
 
-![builds](https://github.com/intrahealth/client-registry/workflows/build/badge.svg) ![tests](https://github.com/intrahealth/client-registry/workflows/test/badge.svg) ![docs](https://github.com/intrahealth/client-registry/workflows/docs/badge.svg) ![stack](https://github.com/intrahealth/client-registry/workflows/stack/badge.svg)
+![builds](https://github.com/DIGI-UW/client-registry/workflows/build/badge.svg) ![tests](https://github.com/DIGI-UW/client-registry/workflows/test/badge.svg) ![docs](https://github.com/DIGI-UW/client-registry/workflows/docs/badge.svg) ![stack](https://github.com/DIGI-UW/client-registry/workflows/stack/badge.svg)
 
 Thank you for taking an interest in the Open Client Registry (OpenCR)! This is a community project and is meant for others to adapt to their use cases as they wish.
 
-> Regardless if you're just curious, an implementer, or a developer, please read the documentation for an overview at https://intrahealth.github.io/client-registry/.
+> Regardless if you're just curious, an implementer, or a developer, please read the documentation for an overview at https://digi-uw.github.io/client-registry/.
 
 > The API documentation is at https://intrahealth.github.io/opencr-api
 

@@ -24,7 +24,7 @@ Optional components:
 
 Linux is the expected operating system for production.
 
-It is critical that systems administrators note the version compatibilities outlined below. This guide does not cover most aspects of enterprise systems administration, rather it attempts to cover the OpenCR platform. If there are key areas missing, please open an [issue on GitHub](https://github.com/intrahealth/client-registry/issues/new).
+It is critical that systems administrators note the version compatibilities outlined below. This guide does not cover most aspects of enterprise systems administration, rather it attempts to cover the OpenCR platform. If there are key areas missing, please open an [issue on GitHub](https://github.com/DIGI-UW/client-registry/issues/new).
 
 * If entities outside of your LAN are connecting to OpenCR, you will need a public-facing domain name. A domain is necessary for a certificate which is required for any queries.
 * See [Security](security.md)
@@ -100,7 +100,7 @@ cd matching-plugin
 Clone the repository into a directory of choice.
 
 ```
-git clone https://github.com/intrahealth/client-registry.git
+git clone https://github.com/DIGI-UW/client-registry.git
 ```
 
 Build the web interface, which is written to `server/gui`.

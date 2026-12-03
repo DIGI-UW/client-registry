@@ -35,3 +35,6 @@ venv/
 
 # UI build output (pnpm build in ui/)
 server/gui/
+
+# MkDocs build output
+site/

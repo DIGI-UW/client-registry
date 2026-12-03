@@ -1,0 +1,9 @@
+OpenCR (Open Client Registry)
+Copyright UW DIGI
+
+OpenCR was originally developed by IntraHealth International, Inc.
+(https://github.com/intrahealth/client-registry) and is licensed under
+the MIT License. Copyright (c) 2020 IntraHealth International, Inc.
+
+The matching plugin in matching-plugin/ includes third-party code; see
+matching-plugin/NOTICE.txt.

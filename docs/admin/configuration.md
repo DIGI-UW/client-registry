@@ -179,7 +179,7 @@ For OpenSearch/ElasticSearch, the relationship between patient resources in FHIR
 
 In `resources/Relationships/PatientRelationship.json` there is a template for configuration.
 
-[Link to file](https://github.com/intrahealth/client-registry/blob/master/resources/Relationships/PatientRelationship.json)
+[Link to file](https://github.com/DIGI-UW/client-registry/blob/main/resources/Relationships/PatientRelationship.json)
 
 Contents of `resources/Relationships/PatientRelationship.json`
 
