@@ -8,8 +8,10 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - fhir
-      - opensearch
+      fhir:
+        condition: service_started
+      opensearch:
+        condition: service_healthy
     restart: always
     environment:
       - NODE_ENV=cicd
@@ -43,7 +45,12 @@ services:
         hard: 65536
     volumes:
       - data01:/usr/share/opensearch/data
-      
+    # OpenCR exits at startup if the search server is unreachable, so it waits for this check
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
     ports:
       - 9200:9200
       - 9600:9600

@@ -47,8 +47,12 @@ for target in "$@"; do
 
   echo "== $target"
   "$RUNTIME" rm -f "$name" >/dev/null 2>&1 || true
-  "$RUNTIME" run -d --name "$name" -p "$PORT:9200" "${env[@]}" -v "$zip:/tmp/plugin.zip:ro" \
-    --entrypoint sh "$image" -c "$install && exec $start" >/dev/null
+  # bash, not sh: in some images sh is dash, which drops env vars with dots in their names (the engine settings).
+  # -UseContainerSupport: the JDK 17 builds before 17.0.5 bundled with ES 7.15-8.4 and OS 2.1-2.3 crash on cgroup v2
+  # hosts whose /proc/cgroups has no memory line (JDK-8287073), as on kernels 6.12+ built without CONFIG_MEMCG_V1.
+  # JDK_JAVA_OPTIONS, because the engines' launch scripts unset JAVA_TOOL_OPTIONS.
+  "$RUNTIME" run -d --name "$name" -p "$PORT:9200" "${env[@]}" -e JDK_JAVA_OPTIONS=-XX:-UseContainerSupport \
+    -v "$zip:/tmp/plugin.zip:ro" --entrypoint bash "$image" -c "$install && exec $start" >/dev/null
 
   ready=
   for _ in $(seq 1 90); do
