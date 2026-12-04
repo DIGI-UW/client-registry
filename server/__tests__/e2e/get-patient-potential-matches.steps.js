@@ -22,6 +22,7 @@ let potentialMatches = [{
   "ouid": "74bf4455-20e3-4acc-9fe1-888898ceb815",
   "source_id": "patient10",
   "source": "OpenMRS",
+  "sources": ["openmrs"],
   "scores": {
     "patient11": 2
   }
@@ -39,6 +40,7 @@ let potentialMatches = [{
   "ouid": "0db56938-46b5-4d8f-83e5-d3d4b96248db",
   "source_id": "patient11",
   "source": "OpenMRS",
+  "sources": ["openmrs"],
   "scores": {
     "patient10": 2
   }
