@@ -1,4 +1,4 @@
-name: Create and publish Elastic Search Docker image to Docker hub
+name: Publish Elasticsearch image
 
 # Pushes to main publish :nightly. Published releases publish :<release tag> and :sha-<short commit hash>, and
 # :latest if the release is the repository's latest release (so not for pre-releases or patches to older lines).
@@ -17,6 +17,7 @@ env:
 
 jobs:
   build-and-push-es-image:
+    name: Publish Elasticsearch image
     if: github.event_name == 'release' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

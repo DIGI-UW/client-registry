@@ -1,6 +1,6 @@
 # Open Client Registry
 
-![builds](https://github.com/DIGI-UW/client-registry/workflows/build/badge.svg) ![tests](https://github.com/DIGI-UW/client-registry/workflows/test/badge.svg) ![docs](https://github.com/DIGI-UW/client-registry/workflows/docs/badge.svg) ![stack](https://github.com/DIGI-UW/client-registry/workflows/stack/badge.svg)
+![builds](https://github.com/DIGI-UW/client-registry/actions/workflows/node.js.yml/badge.svg) ![tests](https://github.com/DIGI-UW/client-registry/actions/workflows/test.yml/badge.svg) ![docs](https://github.com/DIGI-UW/client-registry/actions/workflows/docs.yml/badge.svg) ![stack](https://github.com/DIGI-UW/client-registry/actions/workflows/stack.yml/badge.svg)
 
 Thank you for taking an interest in the Open Client Registry (OpenCR)! This is a community project and is meant for others to adapt to their use cases as they wish.
 

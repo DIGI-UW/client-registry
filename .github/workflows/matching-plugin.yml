@@ -1,4 +1,4 @@
-name: matching-plugin
+name: Matching plugin
 
 # Builds the opencr-matching plugin for every target engine version, checks each zip in a real engine, and attaches
 # the zips to published releases.
@@ -35,6 +35,7 @@ defaults:
 
 jobs:
   build:
+    name: Build plugin and run core tests
     runs-on: ubuntu-latest
     outputs:
       targets: ${{ steps.targets.outputs.targets }}
@@ -75,6 +76,7 @@ jobs:
           retention-days: 7
 
   smoke:
+    name: Smoke test (${{ matrix.target }})
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -94,6 +96,7 @@ jobs:
         run: smoke/engines.sh ${{ matrix.target }}
 
   images:
+    name: Build search images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -111,6 +114,7 @@ jobs:
           done
 
   release:
+    name: Attach plugin zips to release
     needs: [build, smoke]
     if: github.event_name == 'release'
     runs-on: ubuntu-latest

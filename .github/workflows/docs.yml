@@ -1,4 +1,4 @@
-name: docs
+name: Docs
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
 
 jobs:
   deploy:
+    name: Deploy docs to GitHub Pages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

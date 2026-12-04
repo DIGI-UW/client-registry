@@ -1,4 +1,4 @@
-name: release
+name: Release
 
 # Run by hand from main: sets the server and UI package versions to the given version, commits and tags that on main,
 # and publishes a GitHub release for the tag with generated notes.
@@ -39,6 +39,7 @@ permissions:
 
 jobs:
   release:
+    name: Tag and publish release
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:

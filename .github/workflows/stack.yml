@@ -1,4 +1,4 @@
-name: stack
+name: Full Stack Tests
 
 # Builds the OpenCR and search images from this checkout once, then runs them in the docker compose stacks.
 # The jobs load the images as itechuw/opencr, itechuw/opensearch and itechuw/elasticsearch, so compose
@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   build:
+    name: Build OpenCR and search images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -39,6 +40,7 @@ jobs:
           retention-days: 1
 
   loginpage:
+    name: Stack starts (HAPI v5.1.0)
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -61,6 +63,7 @@ jobs:
         run: docker compose -f docker-compose.cicd.yml down
 
   hapilatest:
+    name: Stack starts (HAPI latest)
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -86,6 +89,7 @@ jobs:
         run: docker compose -f docker-compose.cicd.hapi.yml down
 
   e2e:
+    name: End-to-end tests
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
