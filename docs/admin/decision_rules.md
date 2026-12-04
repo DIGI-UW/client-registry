@@ -62,3 +62,22 @@ Contents of `server/config/decision_rules.json`
   }
 }
 ```
+
+## When a Record Moves to Another Golden Record
+
+When `matching.propagateGoldenRecordMoves` is on (see [Configuration](configuration.md#matching-options)), a rule can say what happens to the records left behind when a resubmitted record leaves its golden record because of an automatic match from that rule. Set `onGoldenRecordMove` on the rule:
+
+- `merge` moves the records that match the moving records best to the record's new golden record.
+- `flag` (the default) leaves them in place and flags them for review.
+
+```json
+{
+  "matchingType": "deterministic",
+  "potentialMatchThreshold": 1,
+  "autoMatchThreshold": 2,
+  "onGoldenRecordMove": "merge",
+  "fields": { ... }
+}
+```
+
+A strong identifier, such as a biometric or national ID, is a good candidate for `merge`. Rules on demographics alone are safer left on `flag`, so a reviewer decides.

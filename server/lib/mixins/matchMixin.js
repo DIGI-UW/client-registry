@@ -439,6 +439,13 @@ function createAddPatientAudEvent(operationSummary, req) {
         });
       }
     }
+    // records moved or flagged for re-review because of the submission (see handleMembersLeftBehind)
+    for (const reference of operSummary.movedRecords || []) {
+      auditEvent.entity.push({ name: 'movedRecord', what: { reference } });
+    }
+    for (const reference of operSummary.flaggedRecords || []) {
+      auditEvent.entity.push({ name: 'flaggedRecord', what: { reference } });
+    }
 
     if (operSummary.submittedResource) {
       const submRes = {
@@ -542,11 +549,399 @@ const addPatient = (clientID, patientsBundle, callback) => {
   };
 
   /**
-   * Flags the records left behind when `patient` moves off golden records that still contain a human-protected member.
-   * Flagged records are added to `bundle`. Calls `callback(false)` once done; lookup failures are logged and leave
-   * nothing flagged rather than failing the submission.
+   * Logs a failure in the follow step and records it in the operation summary, and so in the AuditEvent, as a minor
+   * failure: the submitted record was still saved. An outcome already recorded is kept.
    */
-  const flagMembersLeftBehind = ({ patient, previousGoldenRecords, movedToExistingGoldenRecord, bundle }, callback) => {
+  const recordFollowFailure = (operSummary, description) => {
+    logger.error(description);
+    if (!operSummary.outcome) {
+      operSummary.outcome = '4';
+      operSummary.outcomeDesc = description;
+    }
+  };
+
+  /** Records in the operation summary, and so in the AuditEvent, that `reference` was flagged for re-review. */
+  const recordFlagged = (operSummary, reference) => {
+    operSummary.flaggedRecords = operSummary.flaggedRecords || [];
+    if (!operSummary.flaggedRecords.includes(reference)) {
+      operSummary.flaggedRecords.push(reference);
+    }
+  };
+
+  /**
+   * After a merge moved records onto `patient`'s golden record, they no longer conflict with it and are no longer
+   * potential matches for it. Like matches already on the golden record it joined, they count as auto matches. The
+   * `potentialMatches` and `conflictMatches` tags are removed once `patient` has no other match of that kind; a record
+   * with flag reasons keeps `conflictMatches` until a reviewer resolves it.
+   *
+   * @param moved References of the records the merge moved
+   */
+  const promoteMovedMatches = async (patient, moved, operSummary) => {
+    const isMoved = (id) => moved.includes(`Patient/${id}`);
+    const kinds = [
+      { fhir: 'FHIRPotentialMatches', es: 'potentialMatchResults', code: 'potentialMatches', display: 'Potential Matches' },
+      { fhir: 'FHIRConflictsMatches', es: 'conflictsMatchResults', code: 'conflictMatches', display: 'Conflict On Match' },
+    ];
+    for (const kind of kinds) {
+      const promoted = (operSummary[kind.fhir] || []).filter((entry) => isMoved(entry.resource.id));
+      if (promoted.length === 0) {
+        continue;
+      }
+      operSummary[kind.fhir] = operSummary[kind.fhir].filter((entry) => !isMoved(entry.resource.id));
+      // a record can be both a potential match under one rule and a conflict under another
+      const autoMatches = operSummary.FHIRAutoMatches || [];
+      operSummary.FHIRAutoMatches = autoMatches.concat(promoted.filter((entry) => {
+        return !autoMatches.some((auto) => auto.resource.id === entry.resource.id);
+      }));
+      for (const esmatch of operSummary.ESMatches || []) {
+        const hits = esmatch[kind.es].filter((hit) => isMoved(hit['_id']));
+        esmatch[kind.es] = esmatch[kind.es].filter((hit) => !isMoved(hit['_id']));
+        esmatch.autoMatchResults = esmatch.autoMatchResults.concat(hits);
+      }
+      if (operSummary[kind.fhir].length === 0) {
+        await removeMatchIssueTag(patient, kind.code, kind.display, operSummary);
+      }
+    }
+  };
+
+  /**
+   * Removes a match-issue tag from `patient`, both in memory and from the stored record, since a PUT keeps the tags
+   * already stored. A record with flag reasons keeps `conflictMatches` until a reviewer resolves it.
+   */
+  const removeMatchIssueTag = async (patient, code, display, operSummary) => {
+    if (code === 'conflictMatches' && adjudicationMixin.hasFlagReasons(patient)) {
+      return;
+    }
+    const tag = { system: matchIssuesURI, code, display };
+    const tags = (patient.meta && patient.meta.tag) || [];
+    if (!tags.some((existing) => existing.system === tag.system && existing.code === tag.code)) {
+      return;
+    }
+    patient.meta.tag = tags.filter((existing) => !(existing.system === tag.system && existing.code === tag.code));
+    await fhirWrapper["$meta-delete"]({
+      resourceParameters: { resourceType: 'Parameters', parameter: [{ name: 'meta', valueMeta: { tag } }] },
+      resourceType: 'Patient',
+      resourceID: patient.id
+    }).catch((err) => recordTagRemovalFailure(operSummary, patient, code, err));
+  };
+
+  /**
+   * Works out a record's `potentialMatches` and `conflictMatches` tags from fresh match results, as resubmitting it
+   * would: an auto-level match with a record outside its golden records means `conflictMatches`, and a potential match
+   * means `potentialMatches` unless the record also auto-matches someone on its golden records, which makes potential
+   * matches there auto matches too. No such match means no tag.
+   *
+   * Tags to add are added to `member` in memory; tags to remove are returned, to be removed once `member` is saved.
+   *
+   * @param memberScores The record's strongest matches (see `adjudicationMixin.bestMatchScores`)
+   * @param together References of every record on its golden records
+   * @param codes The tags to work out
+   * @returns `added`: true if a tag was added, so the record needs saving; `remove`: the tags to remove
+   */
+  const planMatchIssueTags = (member, memberScores, together, codes = ['potentialMatches', 'conflictMatches']) => {
+    const matches = Object.entries(memberScores);
+    const elsewhere = matches.filter(([reference]) => !together.includes(reference));
+    const autoAtHome = matches.some(([reference, match]) => match.auto && together.includes(reference));
+    const potentialIssues = autoAtHome ? elsewhere : matches;
+    const kinds = [
+      { code: 'potentialMatches', display: 'Potential Matches', present: potentialIssues.some(([, match]) => match.potential) },
+      { code: 'conflictMatches', display: 'Conflict On Match', present: elsewhere.some(([, match]) => match.auto) },
+    ].filter((kind) => codes.includes(kind.code));
+    let added = false;
+    const remove = [];
+    for (const kind of kinds) {
+      if (!kind.present) {
+        remove.push(kind);
+        continue;
+      }
+      member.meta = member.meta || {};
+      member.meta.tag = member.meta.tag || [];
+      if (!member.meta.tag.some((tag) => tag.system === matchIssuesURI && tag.code === kind.code)) {
+        member.meta.tag.push({ system: matchIssuesURI, code: kind.code, display: kind.display });
+        added = true;
+      }
+    }
+    return { added, remove };
+  };
+
+  /** @returns Map from id to resource for the Patients with `ids`, or null if they couldn't be loaded */
+  const fetchPatients = (ids) => new Promise((resolve) => {
+    fhirWrapper.getResource({ resource: 'Patient', query: `_id=${ids.join(',')}`, noCaching: true }, (data, statusCode) => {
+      if (statusCode < 200 || statusCode > 299) {
+        return resolve(null);
+      }
+      resolve(Object.fromEntries((data.entry || []).map((entry) => [entry.resource.id, entry.resource])));
+    });
+  });
+
+  /** @returns Map from `Patient/<id>` to the version a batch or transaction response says it was saved as */
+  const savedVersions = (body) => {
+    const versions = {};
+    for (const entry of (body && body.entry) || []) {
+      const found = entry.response && entry.response.location && entry.response.location.match(/(Patient\/[^/]+)\/_history\/([^/]+)/);
+      if (found && (!versions[found[1]] || parseInt(found[2]) > parseInt(versions[found[1]]))) {
+        versions[found[1]] = found[2];
+      }
+    }
+    return versions;
+  };
+
+  /**
+   * Moves or flags the records that follow `patient` (see `adjudicationMixin.propagateGoldenRecordMove`), once
+   * `patient`'s own changes are saved.
+   *
+   * The changes are saved as one transaction in which every record is written only if it hasn't changed since it was
+   * read, so a record its source system updated meanwhile is never overwritten with old data. If the transaction is
+   * rejected, the records are read again: any that changed since they were scored stay as they are, since their own
+   * reprocessing matches them again, and the move is worked out again without them. After 3 rejected attempts the
+   * records left behind are left as they were; `patient`'s own move stands either way.
+   *
+   * @param move What `handleMembersLeftBehind` found: `patient`, its previous and new golden records, the records left
+   *  behind as read before scoring, their scores, the action and the operation summary
+   * @param savedBody The response to saving `patient`'s changes, for the golden records' new versions
+   */
+  const applyGoldenRecordMove = async (move, savedBody) => {
+    const { patient, operSummary, scores, action } = move;
+    const memberIds = Object.keys(move.members);
+    const scoredVersions = Object.fromEntries(memberIds.map((id) => [id, move.members[id].meta && move.members[id].meta.versionId]));
+    const versions = savedVersions(savedBody);
+    let goldens = [move.newGoldenRecord, ...move.previousGoldenRecords].map((golden) => {
+      const copy = _.cloneDeep(golden);
+      copy.meta = copy.meta || {};
+      copy.meta.versionId = versions[`Patient/${copy.id}`] || copy.meta.versionId;
+      return copy;
+    });
+    let members = _.cloneDeep(move.members);
+    // records already on the new golden record that matched a follower, matched again once: id to scores and version
+    const joinedScores = {};
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      if (attempt > 1) {
+        const fresh = await fetchPatients(memberIds.concat(goldens.map((golden) => golden.id)));
+        if (!fresh) {
+          recordFollowFailure(operSummary, `Unable to reload the records left behind by Patient/${patient.id}, so they stay as they were`);
+          return;
+        }
+        members = {};
+        for (const id of memberIds) {
+          if (fresh[id] && fresh[id].meta && fresh[id].meta.versionId === scoredVersions[id]) {
+            members[id] = fresh[id];
+          } else {
+            logger.info(`Patient/${id} changed while Patient/${patient.id} moved, so it stays as it is`);
+          }
+        }
+        goldens = goldens.map((golden) => fresh[golden.id]);
+        if (goldens.some((golden) => !golden)) {
+          recordFollowFailure(operSummary, `A golden record left by Patient/${patient.id} is gone, so the records left behind stay as they were`);
+          return;
+        }
+        if (!adjudicationMixin.goldenRecordMembers(goldens[0]).includes(`Patient/${patient.id}`)) {
+          logger.info(`Patient/${patient.id} has left Patient/${goldens[0].id} since, so the records left behind stay as they were`);
+          return;
+        }
+      }
+      const [newGolden, ...previousGoldenRecords] = goldens;
+      const { changed, moved, flagged, considered } = adjudicationMixin.propagateGoldenRecordMove({
+        patient,
+        previousGoldenRecords,
+        members,
+        newGolden,
+        action,
+        scores,
+        tieBreak: config.get('matching:goldenRecordMoveTieBreak'),
+        ignoreProtection: autoMatchPatientWithHumanAdjudTag,
+      });
+      const toSave = new Set(changed);
+      const removals = [];
+      const retag = (record, recordScores, together, codes) => {
+        const { added, remove } = planMatchIssueTags(record, recordScores, together, codes);
+        const removable = remove.filter((kind) => {
+          const tagged = ((record.meta && record.meta.tag) || []).some((tag) => tag.system === matchIssuesURI && tag.code === kind.code);
+          return tagged && !(kind.code === 'conflictMatches' && adjudicationMixin.hasFlagReasons(record));
+        });
+        // a record losing a tag is written too, so the transaction checks it hasn't changed since it was scored
+        if (added || removable.length > 0) {
+          toSave.add(record);
+        }
+        removable.forEach((kind) => removals.push({ member: record, kind }));
+      };
+      // `patient` leaving, and records following it, can create or settle match issues for every record re-matched here
+      for (const reference of considered) {
+        const member = members[reference.split('/')[1]];
+        if (!scores[member.id]) {
+          continue;
+        }
+        const together = (member.link || [])
+          .map((link) => goldens.find((golden) => `Patient/${golden.id}` === link.other.reference))
+          .filter(Boolean)
+          .flatMap((golden) => adjudicationMixin.goldenRecordMembers(golden));
+        retag(member, scores[member.id], together);
+      }
+      const together = adjudicationMixin.goldenRecordMembers(newGolden);
+      // a follower that auto-matches someone it joined is an auto match, unless a person confirmed a link with them
+      for (const reference of moved) {
+        const follower = members[reference.split('/')[1]];
+        const autoMatched = Object.entries(scores[follower.id] || {})
+          .some(([other, match]) => match.auto && together.includes(other));
+        const confirmed = adjudicationMixin.getConfirmedMatches(follower).some((other) => together.includes(other));
+        const tagged = ((follower.meta && follower.meta.tag) || []).some((tag) => tag.system === matchAutoURI && tag.code === 'autoMatches');
+        if (autoMatched && !confirmed && !tagged) {
+          follower.meta = follower.meta || {};
+          follower.meta.tag = follower.meta.tag || [];
+          follower.meta.tag.push({ system: matchAutoURI, code: 'autoMatches', display: 'Auto Matches' });
+          toSave.add(follower);
+        }
+      }
+      // a record already on the new golden record may have had a match issue with a follower, which joining it settles
+      const joinedIds = Array.from(new Set(moved.flatMap((reference) => Object.keys(scores[reference.split('/')[1]] || {}))))
+        .filter((reference) => together.includes(reference) && !moved.includes(reference) && reference !== `Patient/${patient.id}`)
+        .map((reference) => reference.split('/')[1])
+        // a record also left behind is already re-tagged above, with all its golden records
+        .filter((id) => !memberIds.includes(id));
+      // failures in an attempt that's rejected are left to the next attempt to find again
+      const attemptFailures = [];
+      const joined = joinedIds.length > 0 ? await fetchPatients(joinedIds) : {};
+      if (!joined) {
+        attemptFailures.push(`Unable to load the records on Patient/${newGolden.id} that matched a follower, so their match issues weren't updated`);
+      }
+      for (const id of joinedIds) {
+        const record = joined && joined[id];
+        if (!record) {
+          continue;
+        }
+        if (!joinedScores[id]) {
+          joinedScores[id] = { scores: await matchScores(record), version: record.meta && record.meta.versionId };
+        }
+        if (!joinedScores[id].scores) {
+          attemptFailures.push(`Patient/${id} couldn't be matched, so its match issues weren't updated`);
+        }
+        // a record changed since it was scored is left to its own reprocessing
+        if (!joinedScores[id].scores || joinedScores[id].version !== (record.meta && record.meta.versionId)) {
+          continue;
+        }
+        retag(record, joinedScores[id].scores, together);
+      }
+      const transaction = {
+        resourceType: 'Bundle',
+        type: 'transaction',
+        entry: Array.from(toSave).map((resource) => ({
+          resource,
+          request: { method: 'PUT', url: `Patient/${resource.id}`, ifMatch: `W/"${resource.meta.versionId}"` },
+        })),
+      };
+      if (transaction.entry.length > 0) {
+        const saved = await new Promise((resolve) => {
+          fhirWrapper.saveResource({ resourceData: transaction }, (err, body) => resolve(err ? null : body));
+        });
+        if (!saved) {
+          logger.warn(`Saving the records that follow Patient/${patient.id} was rejected (attempt ${attempt}), trying again`);
+          continue;
+        }
+      }
+      attemptFailures.forEach((description) => recordFollowFailure(operSummary, description));
+      if (moved.length > 0 || flagged.length > 0) {
+        logger.info(`Patient/${patient.id} moved to Patient/${newGolden.id} (${action}): moved ${moved.join(', ') || 'none'}; flagged ${flagged.join(', ') || 'none'}`);
+        operSummary.movedRecords = moved;
+        flagged.forEach((reference) => recordFlagged(operSummary, reference));
+      }
+      await promoteMovedMatches(patient, moved, operSummary);
+      for (const { member, kind } of removals) {
+        await removeMatchIssueTag(member, kind.code, kind.display, operSummary);
+      }
+      if (transaction.entry.length > 0) {
+        await new Promise((resolve) => {
+          cacheFHIR.fhir2ES({ patientsBundle: transaction }, (err) => {
+            if (err) {
+              logger.error('An error has occured while caching the records that followed Patient/' + patient.id);
+              // a serious failure already recorded, such as caching the moving record, keeps its description
+              if (operSummary.outcome !== '8') {
+                operSummary.outcome = '8';
+                operSummary.outcomeDesc = 'An error has occured while caching the records that followed Patient/' + patient.id + ' into elasticsearch';
+              }
+            }
+            resolve();
+          });
+        });
+      }
+      return;
+    }
+    recordFollowFailure(operSummary, `Saving the records that follow Patient/${patient.id} was rejected 3 times, so they stay as they were`);
+  };
+
+  /**
+   * Matches each record left behind by `patient` again, so the follow rule can compare its matches (see
+   * `adjudicationMixin.propagateGoldenRecordMove`). The search index still has `patient`'s previous data, so each
+   * record's score against `patient` is taken from `patient`'s own matching results instead.
+   *
+   * @param patientESMatches `patient`'s matching results, as `performMatch` reports them
+   * @returns Map from member id to its scores, or null for a member that couldn't be matched
+   */
+  const scoreMembersLeftBehind = async (patient, members, patientESMatches, operSummary) => {
+    const self = `Patient/${patient.id}`;
+    const patientScores = adjudicationMixin.bestMatchScores(patientESMatches);
+    const scores = {};
+    for (const member of members) {
+      scores[member.id] = await matchScores(member, [patient.id]);
+      if (!scores[member.id]) {
+        recordFollowFailure(operSummary, `Patient/${member.id} couldn't be matched, so it stays where it is`);
+      }
+      if (scores[member.id] && patientScores[`Patient/${member.id}`] !== undefined) {
+        scores[member.id][self] = patientScores[`Patient/${member.id}`];
+      }
+    }
+    return scores;
+  };
+
+  /**
+   * Matches `record` against the search index.
+   *
+   * @param ignoreIds Ids of other records to leave out, besides `record` itself
+   * @returns Its strongest matches with records FHIR returned (see `adjudicationMixin.bestMatchScores`), or null if
+   *  matching failed
+   */
+  const matchScores = async (record, ignoreIds = []) => {
+    const result = await new Promise((resolve) => {
+      esMatching.performMatch({ sourceResource: record, ignoreList: [record.id, ...ignoreIds], currentGoldenLink: '' }, resolve);
+    });
+    if (result.error) {
+      logger.error(`Unable to match Patient/${record.id}: ${result.error}`);
+      return null;
+    }
+    const knownIds = [result.FHIRAutoMatched, result.FHIRPotentialMatches, result.FHIRConflictsMatches]
+      .flatMap((bundle) => (bundle && bundle.entry) || [])
+      .map((entry) => entry.resource.id);
+    return adjudicationMixin.bestMatchScores(result.ESMatches, knownIds);
+  };
+
+  /**
+   * Handles the records left behind when `patient` moves off its golden records:
+   *
+   * - unless `autoMatchPatientWithHumanAdjudTag` is set, a golden record that still contains a human-protected member
+   *   has every remaining member flagged for re-review;
+   * - when `matching.propagateGoldenRecordMoves` is on and `patient` auto-matched an existing golden record, the other
+   *   golden records' members that match it better than what stays behind follow it or are flagged, as
+   *   `matchedRule.onGoldenRecordMove` says. Only the search engine matcher reports `matchedRule`, so this never
+   *   happens with the mediator.
+   *
+   * Records flagged for a human-protected member are added to `bundle`. Moving or flagging followers waits until
+   * `bundle` is saved, so it's added to `afterSave` (see `applyGoldenRecordMove`). Calls `callback(false)` once done;
+   * lookup failures are logged and leave the records left behind unchanged rather than failing the submission.
+   */
+  const handleMembersLeftBehind = ({
+    patient,
+    previousGoldenRecords,
+    movedToExistingGoldenRecord,
+    newGoldenRecord,
+    matchedRule,
+    bundle,
+    afterSave,
+    operSummary
+  }, callback) => {
+    // a value set through the environment arrives as a string
+    const propagate = [true, 'true'].includes(config.get('matching:propagateGoldenRecordMoves')) &&
+      movedToExistingGoldenRecord && !!newGoldenRecord && !!matchedRule;
+    if (autoMatchPatientWithHumanAdjudTag && !propagate) {
+      return callback(false);
+    }
     const self = `Patient/${patient.id}`;
     const newGoldenRefs = (patient.link || []).map((link) => link.other.reference);
     let memberIds = [];
@@ -568,30 +963,60 @@ const addPatient = (clientID, patientsBundle, callback) => {
       noCaching: true
     }, (membersData, statusCode) => {
       if (statusCode < 200 || statusCode > 299) {
-        logger.error(`Unable to load the records left behind by Patient/${patient.id}, they were not checked for re-review`);
+        const description = `Unable to load the records left behind by Patient/${patient.id}, they were not checked for re-review`;
+        if (propagate) {
+          recordFollowFailure(operSummary, description + ' or moved with it');
+        } else {
+          logger.error(description);
+        }
         return callback(false);
       }
       const members = {};
       for (const entry of membersData.entry || []) {
         members[entry.resource.id] = entry.resource;
       }
-      const flagged = adjudicationMixin.flagRecordsLeftBehind(
-        patient,
-        previousGoldenRecords.map((golden) => golden.resource),
-        members,
-        movedToExistingGoldenRecord
-      );
-      for (const member of flagged) {
-        logger.info(`Flagging Patient/${member.id} for re-review after Patient/${patient.id} left its golden record`);
-        bundle.entry.push({
-          resource: member,
-          request: {
-            method: 'PUT',
-            url: `Patient/${member.id}`,
-          },
-        });
+      if (!autoMatchPatientWithHumanAdjudTag) {
+        const flagged = adjudicationMixin.flagRecordsLeftBehind(
+          patient,
+          previousGoldenRecords.map((golden) => golden.resource),
+          members,
+          movedToExistingGoldenRecord
+        );
+        for (const member of flagged) {
+          logger.info(`Flagging Patient/${member.id} for re-review after Patient/${patient.id} left its golden record`);
+          recordFlagged(operSummary, `Patient/${member.id}`);
+          bundle.entry.push({
+            resource: member,
+            request: {
+              method: 'PUT',
+              url: `Patient/${member.id}`,
+            },
+          });
+        }
       }
-      return callback(false);
+      if (!propagate) {
+        return callback(false);
+      }
+      // copied before scoring, so the move works from the records as they were read
+      const readMembers = _.cloneDeep(members);
+      const candidates = Array.from(adjudicationMixin.followCandidates({
+        patient,
+        previousGoldenRecords: previousGoldenRecords.map((golden) => golden.resource),
+        members,
+        ignoreProtection: autoMatchPatientWithHumanAdjudTag,
+      }).keys());
+      scoreMembersLeftBehind(patient, candidates, operSummary.ESMatches, operSummary).then((scores) => {
+        afterSave.push((savedBody) => applyGoldenRecordMove({
+          patient,
+          previousGoldenRecords: previousGoldenRecords.map((golden) => golden.resource),
+          newGoldenRecord,
+          members: readMembers,
+          scores,
+          action: matchedRule.onGoldenRecordMove || adjudicationMixin.GOLDEN_RECORD_MOVE_ACTIONS.FLAG,
+          operSummary,
+        }, savedBody));
+        callback(false);
+      });
     });
   };
 
@@ -601,6 +1026,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
     newPatient = true,
     bundle,
     hasHumanAdjudTag = false,
+    afterSave = [],
     operSummary
   }, callback) => {
     const patientEntry = {};
@@ -618,15 +1044,26 @@ const addPatient = (clientID, patientsBundle, callback) => {
       currentGoldenLink = currentLinks[0].resource.id;
     }
     let movedToExistingGoldenRecord = false;
+    let newGoldenRecord;
+    let matchedRule;
     /**
-     * Finishes matching `patient`. When an update moves a record that isn't human-protected off a golden record that
-     * still has human-protected members, the members left behind are flagged for re-review in the same bundle.
+     * Finishes matching `patient`. When an update moves a record that isn't human-protected off its golden record, the
+     * members left behind are handled too (see `handleMembersLeftBehind`).
      */
     const done = (err, ...rest) => {
-      if (err || newPatient || hasHumanAdjudTag || autoMatchPatientWithHumanAdjudTag) {
+      if (err || newPatient || hasHumanAdjudTag) {
         return callback(err, ...rest);
       }
-      flagMembersLeftBehind({ patient, previousGoldenRecords: currentLinks, movedToExistingGoldenRecord, bundle }, callback);
+      handleMembersLeftBehind({
+        patient,
+        previousGoldenRecords: currentLinks,
+        movedToExistingGoldenRecord,
+        newGoldenRecord,
+        matchedRule,
+        bundle,
+        afterSave,
+        operSummary
+      }, callback);
     };
     matchingTool.performMatch({
       sourceResource: patient,
@@ -638,8 +1075,10 @@ const addPatient = (clientID, patientsBundle, callback) => {
       FHIRPotentialMatches,
       FHIRConflictsMatches,
       ESMatches,
-      matchedGoldenRecords
+      matchedGoldenRecords,
+      matchedRule: rule
     }) => {
+      matchedRule = rule;
       if (error) {
         operSummary.outcome = '8';
         operSummary.outcomeDesc = 'An error occured while finding matches';
@@ -977,6 +1416,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
                 from: currentLinks.length > 0 ? `Patient/${currentLinks[0].resource.id}` : undefined,
                 to: `Patient/${goldenRecord.resource.id}`,
               });
+              recordFlagged(operSummary, `Patient/${patient.id}`);
               if(flagged) {
                 bundle.entry.push({
                   resource: patient,
@@ -990,6 +1430,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
           }
         } else {
           movedToExistingGoldenRecord = true;
+          newGoldenRecord = matchedGoldenRecords.entry[0].resource;
           if (currentLinks.length > 0) {
             /**
              * The purpose for this piece of code is to remove this patient from existing golden links
@@ -1311,12 +1752,15 @@ const addPatient = (clientID, patientsBundle, callback) => {
             return callback(null);
           },
         ], () => {
+          // steps that need this submission's changes saved first
+          const afterSave = [];
           findMatches({
             patient: existingPatient.resource,
             currentLinks: existingLinks,
             newPatient: false,
             bundle,
             hasHumanAdjudTag: adjudTag,
+            afterSave,
             operSummary
           }, (err) => {
             if (err) {
@@ -1382,14 +1826,20 @@ const addPatient = (clientID, patientsBundle, callback) => {
                   }, () => {});
                 }
               }
+              const saveError = err;
               if (config.get("matching:tool") === "elasticsearch") {
                 cacheFHIR.fhir2ES({
                   "patientsBundle": bundle
-                }, (err) => {
+                }, async (err) => {
                   if (err) {
                     logger.error('An error has occured while caching patient changes into elasticsearch');
                     operSummary.outcome = '8';
                     operSummary.outcomeDesc = 'An error has occured while caching patient changes into elasticsearch';
+                  }
+                  if (!saveError) {
+                    for (const step of afterSave) {
+                      await step(body);
+                    }
                   }
                   operationSummary.push(operSummary);
                   deleteProcess(processID);

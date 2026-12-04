@@ -77,7 +77,10 @@ export default {
     getReviews() {
       this.loading = true
       axios.get('/ocrux/match/get-match-issues').then((resp) => {
-        this.reviews = resp.data
+        // a flagged record's specific reason replaces its tag's, so the list can also be searched by it
+        this.reviews = resp.data.map((review) => {
+          return review.flagReason ? { ...review, reason: this.flagReasonLabel(review.flagReason) } : review
+        })
         this.loading = false
       })
     },

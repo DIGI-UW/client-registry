@@ -19,7 +19,12 @@
     "scores": {
       "patient1": 2,
       "patient2": 2
-    }
+    },
+    "matchTypes": {
+      "patient1": "potential",
+      "patient2": "potential"
+    },
+    "flagReasons": []
   },
   {
     "id": "bc58707b-62f1-498a-8fb3-568cd5b69db2",
@@ -41,7 +46,12 @@
     "scores": {
       "patient2": 3,
       "patient3": 2
-    }
+    },
+    "matchTypes": {
+      "patient2": "auto",
+      "patient3": "potential"
+    },
+    "flagReasons": []
   },
   {
     "id": "d55e15fd-d7a6-42b8-89cc-560e3578ef7f",
@@ -63,6 +73,11 @@
     "scores": {
       "patient1": 3,
       "patient3": 2
-    }
+    },
+    "matchTypes": {
+      "patient1": "auto",
+      "patient3": "potential"
+    },
+    "flagReasons": []
   }
 ]

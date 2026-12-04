@@ -68,12 +68,12 @@ jest.mock('../lib/fhir', () => () => ({
     return { id: `newgolden${mockGoldenCounter}`, resourceType: 'Patient', meta: { tag: [{ code: 'goldenRecord' }] } };
   },
 }));
-const mockMatches = { auto: () => [], potential: [], conflicts: [], error: false };
+const mockMatches = { auto: () => [], potential: [], conflicts: [], esMatches: [], error: false };
 jest.mock('../lib/esMatching', () => ({
   performMatch(args, callback) {
     callback({
       error: mockMatches.error,
-      ESMatches: [],
+      ESMatches: mockMatches.esMatches,
       FHIRAutoMatched: { entry: mockMatches.auto(args).map((resource) => ({ resource: mockClone(resource) })) },
       FHIRPotentialMatches: { entry: mockMatches.potential.map((resource) => ({ resource: mockClone(resource) })) },
       FHIRConflictsMatches: { entry: mockMatches.conflicts.map((resource) => ({ resource: mockClone(resource) })) },
@@ -451,6 +451,35 @@ describe('when matching fails', () => {
     mockMatches.error = fails && new Error('search engine unavailable');
     const res = await supertest(app).post('/matches').send(named('A', 'G2'));
     expect(res.statusCode).toBe(fails ? 500 : 200);
+  });
+});
+
+describe('potential-matches', () => {
+  const named = (id, goldenId) => ({
+    ...patient(id, goldenId),
+    identifier: [{ system: 'http://clientregistry.org/openmrs', value: `src-${id}` }],
+    name: [{ use: 'official', family: 'Doe', given: ['John'] }],
+  });
+  afterEach(() => {
+    mockMatches.auto = () => [];
+    mockMatches.potential = [];
+    mockMatches.esMatches = [];
+  });
+
+  test('says whether each match is an auto or a potential match', async () => {
+    mockStore.A = named('A', 'G1');
+    mockStore.B = named('B', 'G1');
+    mockStore.C = named('C', 'G1');
+    mockStore.G1 = golden('G1', ['A', 'B', 'C']);
+    mockMatches.auto = () => [mockStore.C];
+    mockMatches.potential = [mockStore.B];
+    mockMatches.esMatches = [{ autoMatchResults: [{ _id: 'C', _score: 6 }], potentialMatchResults: [{ _id: 'B', _score: 4 }], conflictsMatchResults: [] }];
+    const res = await supertest(app).get('/potential-matches/A');
+
+    expect(res.statusCode).toBe(200);
+    const opened = res.body.find((row) => row.id === 'A');
+    expect(opened.scores).toEqual({ 'src-B': 4, 'src-C': 6 });
+    expect(opened.matchTypes).toEqual({ 'src-B': 'potential', 'src-C': 'auto' });
   });
 });
 
