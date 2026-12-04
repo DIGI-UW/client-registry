@@ -40,13 +40,29 @@ jobs:
       targets: ${{ steps.targets.outputs.targets }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          # The plugin's release version comes from the matching-plugin-v* tags
+          fetch-depth: 0
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6.4.1
+      # Release builds are labelled with the newest plugin release tag; the release workflow refuses to release when
+      # the plugin has changed since that tag, so the code is that release's.
+      - name: Find the plugin release version
+        id: plugin
+        if: github.event_name == 'release'
+        run: |
+          tag=$(git describe --tags --match 'matching-plugin-v*' --abbrev=0) || {
+            echo "::error::No matching-plugin-v* tag is reachable from this release"
+            exit 1
+          }
+          echo "version=${tag#matching-plugin-v}" >> "$GITHUB_OUTPUT"
       - name: Build and run core tests
-        run: ./gradlew build
+        env:
+          PLUGIN_VERSION: ${{ steps.plugin.outputs.version }}
+        run: ./gradlew build ${PLUGIN_VERSION:+-Pversion=$PLUGIN_VERSION}
       - name: List targets
         id: targets
         run: |

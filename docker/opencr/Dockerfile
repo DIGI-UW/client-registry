@@ -1,10 +1,16 @@
 # Builds OpenCR from this checkout. The build context is the repository root:
-#   docker build -f docker/opencr/Dockerfile -t intrahealth/opencr .
+#   docker build -f docker/opencr/Dockerfile -t itechuw/opencr .
+
+ARG PNPM_VERSION=12.17.0
 
 FROM node:24-slim AS pnpm
-RUN npm install -g pnpm@12.17.0
+ARG PNPM_VERSION
+RUN npm install -g pnpm@$PNPM_VERSION
 
-FROM pnpm AS ui
+# The UI bundle is static files, the same for every platform, so it is built natively rather than under emulation.
+FROM --platform=$BUILDPLATFORM node:24-slim AS ui
+ARG PNPM_VERSION
+RUN npm install -g pnpm@$PNPM_VERSION
 WORKDIR /src/ui
 COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile

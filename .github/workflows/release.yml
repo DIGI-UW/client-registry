@@ -1,0 +1,147 @@
+name: release
+
+# Run by hand from main: sets the server and UI package versions to the given version, commits and tags that on main,
+# and publishes a GitHub release for the tag with generated notes.
+#
+# The matching plugin (matching-plugin/) has its own version, released on the same cycle. Give plugin_version to
+# release it: the release commit then also sets matching-plugin/gradle.properties to that version and carries a
+# matching-plugin-v<plugin_version> tag, and a second commit moves gradle.properties on to the next -SNAPSHOT version.
+# Without plugin_version, the release fails if anything in matching-plugin/ besides its version has changed since
+# the last matching-plugin-v* tag; release builds label the plugin with that tag's version.
+#
+# The commit, tag and release are made with the GH_BOT_TOKEN secret, a personal access token with write access to
+# this repository's contents. Releases made with the default GITHUB_TOKEN do not trigger other workflows, and the
+# Docker image and matching-plugin workflows run on published releases.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 4.1.0 or 4.1.0-rc.1 (no leading v)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark as a pre-release (the Docker images are not tagged :latest)"
+        required: false
+        type: boolean
+        default: false
+      plugin_version:
+        description: "Matching plugin version to release with it, e.g. 1.1.0 (no leading v). Leave blank if unchanged"
+        required: false
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      PLUGIN_VERSION: ${{ inputs.plugin_version }}
+      GH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+    steps:
+      - name: Check the version
+        run: |
+          # As in semver, no leading zeros: bash arithmetic would read them as octal when computing the next version
+          version_re='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if ! [[ "$VERSION" =~ $version_re ]]; then
+            echo "::error::'$VERSION' is not a version like 4.1.0 or 4.1.0-rc.1"
+            exit 1
+          fi
+          if [ -n "$PLUGIN_VERSION" ] && ! [[ "$PLUGIN_VERSION" =~ $version_re ]]; then
+            echo "::error::'$PLUGIN_VERSION' is not a plugin version like 1.1.0 or 1.1.0-rc.1"
+            exit 1
+          fi
+          if [[ "$PLUGIN_VERSION" == *SNAPSHOT* ]]; then
+            echo "::error::The plugin version cannot be a -SNAPSHOT version"
+            exit 1
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The GH_BOT_TOKEN secret is not set"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag is new
+        run: |
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::Tag $VERSION already exists"
+            exit 1
+          fi
+          if [ -n "$PLUGIN_VERSION" ] && git rev-parse -q --verify "refs/tags/matching-plugin-v$PLUGIN_VERSION" >/dev/null; then
+            echo "::error::Tag matching-plugin-v$PLUGIN_VERSION already exists"
+            exit 1
+          fi
+
+      - name: Check the plugin is unchanged
+        if: inputs.plugin_version == ''
+        run: |
+          last=$(git describe --tags --match 'matching-plugin-v*' --abbrev=0 2>/dev/null) || {
+            echo "::error::The matching plugin has never been released: give plugin_version"
+            exit 1
+          }
+          # The version line moves on after every plugin release, so only the rest of gradle.properties counts
+          changed=$(git diff --name-only "$last" HEAD -- matching-plugin ':!matching-plugin/gradle.properties')
+          if ! diff -q <(git show "$last:matching-plugin/gradle.properties" | grep -v '^version=') \
+                       <(grep -v '^version=' matching-plugin/gradle.properties) >/dev/null; then
+            changed=$(printf '%s\n%s' "$changed" matching-plugin/gradle.properties | sed '/^$/d')
+          fi
+          if [ -n "$changed" ]; then
+            echo "::error::matching-plugin/ has changed since $last: give plugin_version. Changed files:"
+            echo "$changed"
+            exit 1
+          fi
+
+      - name: Set the package versions
+        run: |
+          for dir in server ui; do
+            (cd "$dir" && npm pkg set version="$VERSION")
+          done
+          if [ -n "$PLUGIN_VERSION" ]; then
+            sed -i "s/^version=.*/version=$PLUGIN_VERSION/" matching-plugin/gradle.properties
+          fi
+          git diff
+
+      - name: Commit and tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/package.json ui/package.json matching-plugin/gradle.properties
+          # Nothing to commit when the packages already carry this version; the tag then goes on the current commit.
+          git diff --cached --quiet || git commit -m "Release $VERSION"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          tags=("refs/tags/$VERSION")
+          if [ -n "$PLUGIN_VERSION" ]; then
+            git tag -a "matching-plugin-v$PLUGIN_VERSION" -m "Release matching plugin $PLUGIN_VERSION"
+            tags+=("refs/tags/matching-plugin-v$PLUGIN_VERSION")
+            # 1.1.0 is followed by 1.1.1-SNAPSHOT; a pre-release such as 1.1.0-rc.1 by 1.1.0-SNAPSHOT
+            if [[ "$PLUGIN_VERSION" == *-* ]]; then
+              next="${PLUGIN_VERSION%%-*}-SNAPSHOT"
+            else
+              IFS=. read -r major minor patch <<< "$PLUGIN_VERSION"
+              next="$major.$minor.$((patch + 1))-SNAPSHOT"
+            fi
+            sed -i "s/^version=.*/version=$next/" matching-plugin/gradle.properties
+            git commit -m "Start matching plugin $next" matching-plugin/gradle.properties
+          fi
+          # Pushes as GH_BOT_TOKEN (via GH_TOKEN), so the push to main triggers the usual workflows
+          gh auth setup-git
+          git push --atomic origin HEAD:main "${tags[@]}"
+
+      - name: Create the GitHub release
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          flags=()
+          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes "${flags[@]}"

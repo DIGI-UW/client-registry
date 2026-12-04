@@ -3,11 +3,14 @@
 #   docker build -f docker/elasticsearch/Dockerfile matching-plugin
 ARG ELASTICSEARCH_VERSION=7.9.1
 
-FROM eclipse-temurin:21.0.13_9-jdk AS plugin
+# The zip is the same for every platform, so it is built natively rather than under emulation.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21.0.13_9-jdk AS plugin
 ARG ELASTICSEARCH_VERSION
+# Labels the plugin with this version instead of the one in gradle.properties, e.g. for release builds
+ARG PLUGIN_VERSION
 WORKDIR /build
 COPY . .
-RUN ./gradlew --no-daemon -q :plugin:distributions -Ptargets=elasticsearch-${ELASTICSEARCH_VERSION}
+RUN ./gradlew --no-daemon -q :plugin:distributions -Ptargets=elasticsearch-${ELASTICSEARCH_VERSION} ${PLUGIN_VERSION:+-Pversion=$PLUGIN_VERSION}
 
 FROM elasticsearch:${ELASTICSEARCH_VERSION}
 COPY --from=plugin /build/plugin/build/distributions/*.zip /tmp/opencr-matching.zip
