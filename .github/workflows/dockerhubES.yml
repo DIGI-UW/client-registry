@@ -1,6 +1,6 @@
 name: Publish Elasticsearch image
 
-# Pushes to main publish :nightly. Published releases publish :<release tag> and :sha-<short commit hash>, and
+# Pushes to main publish :nightly and :sha-<short commit hash>. Published releases publish :<release tag>, and
 # :latest if the release is the repository's latest release (so not for pre-releases or patches to older lines).
 
 on:
@@ -73,7 +73,7 @@ jobs:
           tags: |
             type=raw,value=nightly,enable=${{ github.event_name != 'release' }}
             type=ref,event=tag
-            type=sha,enable=${{ github.event_name == 'release' }}
+            type=sha,enable=${{ github.event_name != 'release' }}
             type=raw,value=latest,enable=${{ steps.release.outputs.latest == 'true' }}
 
       - name: Build and push Docker image
