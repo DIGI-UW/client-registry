@@ -56,8 +56,10 @@ jest.mock('../lib/fhir', () => () => ({
     }
     mockState.saved.push(mockClone(resourceData));
     mockState.calls.push(`save ${resourceData.type}`);
+    // a batch saves each entry on its own, so some can fail while the rest are saved
+    const fails = (entry) => resourceData.type === 'batch' && mockState.failBatchEntries.includes(entry.request.url.split('/')[1]);
     if (mockState.applySaves) {
-      for (const entry of resourceData.entry) {
+      for (const entry of resourceData.entry.filter((entry) => !fails(entry))) {
         const id = entry.request.url.split('/')[1];
         const stored = mockState.store[id];
         const resource = mockClone(entry.resource);
@@ -69,6 +71,9 @@ jest.mock('../lib/fhir', () => () => ({
     }
     callback(null, {
       entry: resourceData.entry.map((entry) => {
+        if (fails(entry)) {
+          return { response: { status: '409 Conflict', outcome: { resourceType: 'OperationOutcome', issue: [{ severity: 'error', code: 'conflict' }] } } };
+        }
         const id = entry.request.url.split('/')[1];
         mockState.versions[id] = (mockState.versions[id] || 1) + 1;
         return { response: { status: '200 OK', location: `${entry.request.url}/_history/${mockState.versions[id]}`, etag: String(mockState.versions[id]) } };
@@ -193,6 +198,7 @@ beforeEach(() => {
   mockState.calls = [];
   mockState.rejected = [];
   mockState.rejectTransactions = 0;
+  mockState.failBatchEntries = [];
   mockState.applySaves = false;
   mockState.onCache = null;
   mockState.cacheCalls = 0;
@@ -828,6 +834,36 @@ describe('with propagateGoldenRecordMoves', () => {
         'Patient/G1': `W/"${mockState.versions.G1 - 1}"`,
         'Patient/G2': `W/"${mockState.versions.G2 - 1}"`,
       });
+    });
+
+    test.each(['B', 'G1', 'G2'])('aren\'t moved or flagged when saving %s with the moving record fails', async (failing) => {
+      mockState.applySaves = true;
+      mockState.failBatchEntries = [failing];
+      mockState.match = withScores(matchTo('D', 'G2', MERGE));
+      const { operationSummary } = await resubmit('B');
+
+      expect(mockState.calls.filter((call) => call.startsWith('save'))).toEqual(['save batch']);
+      expect(links(mockState.store.A)).toEqual(['Patient/G1']);
+      expect(links(mockState.store.C)).toEqual(['Patient/G1']);
+      expect(operationSummary[0].outcome).toBe('8');
+      expect(operationSummary[0].outcomeDesc).toContain(`Patient/${failing}`);
+    });
+
+    test('aren\'t moved when a member becomes human-protected meanwhile', async () => {
+      mockState.applySaves = true;
+      mockState.onCache = () => {
+        // a reviewer approves A's auto match while B is being processed
+        mockState.store.A = _.cloneDeep(mockState.store.A);
+        mockState.store.A.meta.tag.push(HUMAN_ADJUDICATION);
+        mockState.versions.A = (mockState.versions.A || 1) + 1;
+      };
+      mockState.match = withScores(matchTo('D', 'G2', MERGE));
+      const { operationSummary } = await resubmit('B');
+
+      expect(mockState.rejected).toHaveLength(1);
+      expect(links(mockState.store.A)).toEqual(['Patient/G1']);
+      expect(links(mockState.store.C)).toEqual(['Patient/G1']);
+      expect(operationSummary[0].movedRecords).toBeUndefined();
     });
 
     test('leaves a record updated meanwhile as it is, and moves the others', async () => {

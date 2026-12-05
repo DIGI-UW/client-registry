@@ -21,7 +21,7 @@ Records can also be flagged when a record they were grouped with moves to anothe
 
 - **Group member moved**: a record on the same golden record moved to another one. Check whether this record belongs with it.
 - **Group member split off**: a record on the same golden record stopped matching and was given a new golden record.
-- **Move tie**: a record on the same golden record moved, and this record matches it as strongly as a record that stayed, so it stayed.
+- **Move tie**: a record on the same golden record moved, and this record matches a record going with it exactly as strongly as one that isn't, so it stayed.
 - **Broken match blocked move**: this record would have moved with the others, but a reviewer broke its match with one of the records there.
 - **Confirmed record matches elsewhere**: a reviewer confirmed this record's match, but it now matches another golden record automatically.
 

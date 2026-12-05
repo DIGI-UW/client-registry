@@ -464,9 +464,11 @@ const compareMatches = (a, b) => {
  * @param previousGoldenRecords The golden records `patient` was linked to before re-matching
  * @param members Map from Patient id to the current resource of every other record on those golden records
  * @param ignoreProtection true if no record counts as human-protected
+ * @param fixed Ids of members that must stay as they are; they still count when checking a golden record for
+ *  human-protected members
  * @returns Map from each candidate member (as found in `members`) to the previous golden records it's on
  */
-const followCandidates = ({ patient, previousGoldenRecords, members, ignoreProtection = false }) => {
+const followCandidates = ({ patient, previousGoldenRecords, members, ignoreProtection = false, fixed = [] }) => {
   const self = `Patient/${patient.id}`;
   const newGoldenRefs = (patient.link || []).map((link) => link.other.reference);
   const goldensOf = new Map();
@@ -483,7 +485,7 @@ const followCandidates = ({ patient, previousGoldenRecords, members, ignoreProte
     if (!ignoreProtection && remaining.some((member) => isHumanProtected(member, originalMembers))) {
       continue;
     }
-    for (const member of remaining) {
+    for (const member of remaining.filter((other) => !fixed.includes(other.id))) {
       goldensOf.set(member, (goldensOf.get(member) || []).concat(golden));
     }
   }
@@ -518,6 +520,7 @@ const followCandidates = ({ patient, previousGoldenRecords, members, ignoreProte
  *  `patient`'s new data, or null if the member couldn't be matched
  * @param tieBreak One of `GOLDEN_RECORD_MOVE_TIE_BREAKS`; anything other than `follow` or `flag` stays
  * @param ignoreProtection true if no record counts as human-protected (`autoMatchPatientWithHumanAdjudTag`)
+ * @param fixed Ids of members that must stay as they are (see `followCandidates`)
  * @returns `changed`: every resource to save; `moved` and `flagged`: references of the members moved or flagged;
  *  `considered`: the members the follow rule was applied to
  */
@@ -529,7 +532,8 @@ const propagateGoldenRecordMove = ({
   action,
   scores = {},
   tieBreak = GOLDEN_RECORD_MOVE_TIE_BREAKS.STAY,
-  ignoreProtection = false
+  ignoreProtection = false,
+  fixed = []
 }) => {
   const self = `Patient/${patient.id}`;
   const newGoldenRef = `Patient/${newGolden.id}`;
@@ -538,7 +542,7 @@ const propagateGoldenRecordMove = ({
   const moved = [];
   const flagged = [];
 
-  const goldensOf = followCandidates({ patient, previousGoldenRecords, members, ignoreProtection });
+  const goldensOf = followCandidates({ patient, previousGoldenRecords, members, ignoreProtection, fixed });
   const newGoldenMembers = goldenRecordMembers(newGolden);
 
   /**

@@ -560,6 +560,23 @@ const addPatient = (clientID, patientsBundle, callback) => {
     }
   };
 
+  /**
+   * A batch is answered with 200 even when some of its entries fail, so each entry's own status says whether it was
+   * saved.
+   *
+   * @returns The request URLs (e.g. `Patient/123`) of the entries in `bundle` that `body`, the response to saving it,
+   *  reports as not saved
+   */
+  const failedBatchEntries = (bundle, body) => {
+    const responses = (body && body.entry) || [];
+    return bundle.entry
+      .filter((entry, index) => {
+        const status = parseInt(responses[index] && responses[index].response && responses[index].response.status);
+        return !(status >= 200 && status <= 299);
+      })
+      .map((entry) => entry.request.url);
+  };
+
   /** Records in the operation summary, and so in the AuditEvent, that `reference` was flagged for re-review. */
   const recordFlagged = (operSummary, reference) => {
     operSummary.flaggedRecords = operSummary.flaggedRecords || [];
@@ -712,6 +729,8 @@ const addPatient = (clientID, patientsBundle, callback) => {
       return copy;
     });
     let members = _.cloneDeep(move.members);
+    // members that changed since they were scored: they stay as they are, but still count for human protection
+    let fixed = [];
     // records already on the new golden record that matched a follower, matched again once: id to scores and version
     const joinedScores = {};
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -722,10 +741,13 @@ const addPatient = (clientID, patientsBundle, callback) => {
           return;
         }
         members = {};
+        fixed = [];
         for (const id of memberIds) {
-          if (fresh[id] && fresh[id].meta && fresh[id].meta.versionId === scoredVersions[id]) {
+          if (fresh[id]) {
             members[id] = fresh[id];
-          } else {
+          }
+          if (!fresh[id] || !fresh[id].meta || fresh[id].meta.versionId !== scoredVersions[id]) {
+            fixed.push(id);
             logger.info(`Patient/${id} changed while Patient/${patient.id} moved, so it stays as it is`);
           }
         }
@@ -749,6 +771,7 @@ const addPatient = (clientID, patientsBundle, callback) => {
         scores,
         tieBreak: config.get('matching:goldenRecordMoveTieBreak'),
         ignoreProtection: autoMatchPatientWithHumanAdjudTag,
+        fixed,
       });
       const toSave = new Set(changed);
       const removals = [];
@@ -1826,7 +1849,16 @@ const addPatient = (clientID, patientsBundle, callback) => {
                   }, () => {});
                 }
               }
-              const saveError = err;
+              const failed = err ? [] : failedBatchEntries(bundle, body);
+              if (failed.length > 0) {
+                const description = `Unable to save ${failed.join(', ')}, so no other records were moved or flagged`;
+                logger.error(description);
+                if (operSummary.outcome !== '8') {
+                  operSummary.outcome = '8';
+                  operSummary.outcomeDesc = description;
+                }
+              }
+              const saveError = err || failed.length > 0;
               if (config.get("matching:tool") === "elasticsearch") {
                 cacheFHIR.fhir2ES({
                   "patientsBundle": bundle

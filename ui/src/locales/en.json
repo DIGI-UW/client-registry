@@ -106,7 +106,7 @@
     "flag_reason_detail_golden-record-member-moved": "{record} moved from CR ID {from} to CR ID {to}.",
     "flag_reason_detail_golden-record-member-split": "{record} no longer matched CR ID {from} and was given CR ID {to}.",
     "flag_reason_detail_broken-match-prevents-merge": "This record would have moved to CR ID {to}, but a reviewer broke its match with {record}.",
-    "flag_reason_detail_golden-record-move-tie": "{record} moved to CR ID {to}. This record matches it as strongly as a record that stayed on CR ID {from}, so it stayed.",
+    "flag_reason_detail_golden-record-move-tie": "This record matches {record}, which goes with CR ID {to}, as strongly as another record that doesn't, so it stayed on CR ID {from}.",
     "loading_auto": "Loading auto matches",
     "something_wrong": "Oops, something went wrong",
     "Temporary_cr_id": "Temporary CR ID",
