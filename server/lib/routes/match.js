@@ -1428,9 +1428,47 @@ router.get('/potential-matches/:id', (req, res) => {
       if (matchingFailed) {
         return res.status(500).send();
       }
-      return res.status(200).send(matchResults);
+      describeFlaggedRecords(() => res.status(200).send(matchResults));
     });
   });
+
+  /** Says who the record behind each flag reason is: the page shows records by source, not by FHIR id. */
+  function describeFlaggedRecords(callback) {
+    const reasons = matchResults.reduce((all, row) => all.concat(row.flagReasons), []);
+    const describe = (reason, record) => {
+      reason.record = { id: record.id, source: record.source, source_id: record.source_id };
+    };
+    const missing = [];
+    for (const reason of reasons) {
+      const row = matchResults.find((result) => result.id === reason.record.id);
+      if (row) {
+        describe(reason, row);
+      } else if (reason.record.id && !missing.includes(reason.record.id)) {
+        missing.push(reason.record.id);
+      }
+    }
+    if (missing.length === 0) {
+      return callback();
+    }
+    fhirWrapper.getResource({
+      resource: 'Patient',
+      query: `_id=${missing.join(',')}`,
+      noCaching: true
+    }, (bundle) => {
+      for (const entry of (bundle && bundle.entry) || []) {
+        const record = entry.resource;
+        const clientId = ((record.meta && record.meta.tag) || []).find((tag) => tag.system === clientIDURI);
+        const identifier = generalMixin.getClientIdentifier(record);
+        const described = {
+          id: record.id,
+          source: clientId ? generalMixin.getClientDisplayName(clientId.code) : '',
+          source_id: identifier ? identifier.value : '',
+        };
+        reasons.filter((reason) => reason.record.id === record.id).forEach((reason) => describe(reason, described));
+      }
+      return callback();
+    });
+  }
 
   function matrixExist(sourceID) {
     let found = false;
@@ -1511,7 +1549,14 @@ router.get('/potential-matches/:id', (req, res) => {
         source_id: validSystem.value,
         source: systemName,
         sources: clientIds,
-        scores: {}
+        scores: {},
+        // keyed like scores: whether each match is 'auto', 'potential' or 'conflict'
+        matchTypes: {},
+        // golden records by bare id, as uid is; record is described once every row is known
+        flagReasons: adjudicationMixin.getFlagReasons(patient).map((reason) => {
+          const bareId = (reference) => reference && reference.split('/')[1];
+          return { ...reason, record: { id: bareId(reason.record) }, from: bareId(reason.from), to: bareId(reason.to) };
+        })
       };
 
       if (patient.extension) {
@@ -1580,6 +1625,13 @@ router.get('/potential-matches/:id', (req, res) => {
     });
   }
   function populateScores(patient, ESMatches, FHIRPotentialMatches, FHIRAutoMatched, FHIRConflictsMatches) {
+    // a record can be in different results for different rules: an auto (or conflicting auto) hit from any rule wins
+    const typeRank = { potential: 0, conflict: 1, auto: 2 };
+    const setMatchType = (key, type) => {
+      if (!patient.matchTypes[key] || typeRank[type] > typeRank[patient.matchTypes[key]]) {
+        patient.matchTypes[key] = type;
+      }
+    };
     for(let esmatch of ESMatches) {
       for(let autoMatch of esmatch.autoMatchResults) {
         let patResource = FHIRAutoMatched.entry.find((entry) => {
@@ -1587,6 +1639,7 @@ router.get('/potential-matches/:id', (req, res) => {
         });
         const validSystem = generalMixin.getClientIdentifier(patResource.resource);
         patient.scores[validSystem.value] = autoMatch['_score'];
+        setMatchType(validSystem.value, 'auto');
       }
       for(let potMatch of esmatch.potentialMatchResults) {
         let patResource = FHIRPotentialMatches.entry.find((entry) => {
@@ -1597,6 +1650,7 @@ router.get('/potential-matches/:id', (req, res) => {
         }
         const validSystem = generalMixin.getClientIdentifier(patResource.resource);
         patient.scores[validSystem.value] = potMatch['_score'];
+        setMatchType(validSystem.value, 'potential');
       }
       for(let conflMatch of esmatch.conflictsMatchResults) {
         let patResource = FHIRConflictsMatches.entry.find((entry) => {
@@ -1607,6 +1661,7 @@ router.get('/potential-matches/:id', (req, res) => {
         }
         const validSystem = generalMixin.getClientIdentifier(patResource.resource);
         patient.scores[validSystem.value] = conflMatch['_score'];
+        setMatchType(validSystem.value, 'conflict');
       }
     }
   }
@@ -1658,6 +1713,8 @@ router.get(`/get-match-issues`, (req, res) => {
         source_id: validSystem.value,
         reason: matchTag.display,
         reasonCode: matchTag.code,
+        // the newest of the reasons the record was flagged for, if any
+        flagReason: (adjudicationMixin.getFlagReasons(entry.resource)[0] || {}).reason,
         // when the record was last written, as a FHIR tag has no date of its own
         date: entry.resource.meta.lastUpdated
       };

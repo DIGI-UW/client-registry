@@ -341,6 +341,405 @@ describe('flagRecordsLeftBehind', () => {
   });
 });
 
+describe('propagateGoldenRecordMove', () => {
+  const potential = (score) => ({ auto: false, score, potential: true });
+  const auto = (score) => ({ auto: true, score, potential: false });
+  const broken = (...ids) => ids.map((id) => ({ url: BROKEN_MATCH, valueReference: { reference: `Patient/${id}` } }));
+  const links = (resource) => resource.link.map((link) => `${link.type}:${link.other.reference}`);
+  /** @returns Scores for each of `ids` that match only b */
+  const matchingB = (...ids) => Object.fromEntries(ids.map((id) => [id, { 'Patient/b': auto(5) }]));
+  // b left g1 (a and d remain) and auto-matched e on g2; by default every member matches only b
+  const setup = (members = { a: patient('a', 'g1'), d: patient('d', 'g1') }) => ({
+    patient: patient('b', 'g2'),
+    previousGoldenRecords: [goldenRecord('g1', ...Object.keys(members))],
+    members,
+    newGolden: goldenRecord('g2', 'e', 'b'),
+    scores: matchingB(...Object.keys(members)),
+  });
+
+  test('merge moves every remaining member to the new golden record and replaces the old one', () => {
+    const args = setup();
+    const { changed, moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(moved).toEqual(['Patient/a', 'Patient/d']);
+    expect(flagged).toEqual([]);
+    expect(links(args.members.a)).toEqual(['refer:Patient/g2']);
+    expect(links(args.members.d)).toEqual(['refer:Patient/g2']);
+    expect(links(args.newGolden)).toEqual(['seealso:Patient/e', 'seealso:Patient/b', 'seealso:Patient/a', 'seealso:Patient/d']);
+    expect(links(args.previousGoldenRecords[0])).toEqual(['replaced-by:Patient/g2']);
+    expect(changed.map((resource) => resource.id).sort()).toEqual(['a', 'd', 'g1', 'g2']);
+    expect(hasConflictTag(args.members.a)).toBe(false);
+  });
+
+  test('merge keeps a member\'s links to other golden records', () => {
+    const args = setup({ a: patient('a', 'g1') });
+    args.members.a.link.push({ other: { reference: 'Patient/g3' }, type: 'refer' });
+    adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(links(args.members.a)).toEqual(['refer:Patient/g3', 'refer:Patient/g2']);
+  });
+
+  test('flag flags every remaining member and moves nothing', () => {
+    const args = setup();
+    const { changed, moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'flag' });
+
+    expect(moved).toEqual([]);
+    expect(flagged).toEqual(['Patient/a', 'Patient/d']);
+    for (const member of [args.members.a, args.members.d]) {
+      expect(hasConflictTag(member)).toBe(true);
+      expect(reasonsOf(member)).toEqual([{
+        reason: 'golden-record-member-moved', record: 'Patient/b', from: 'Patient/g1', to: 'Patient/g2',
+      }]);
+      expect(links(member)).toEqual(['refer:Patient/g1']);
+    }
+    expect(changed.map((resource) => resource.id).sort()).toEqual(['a', 'd']);
+  });
+
+  test('anything other than merge flags', () => {
+    const args = setup();
+    const { moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: undefined });
+
+    expect(moved).toEqual([]);
+    expect(flagged).toEqual(['Patient/a', 'Patient/d']);
+  });
+
+  test.each([
+    ['the moving record', 'b'],
+    ['a member of the new golden record', 'e'],
+  ])('merge flags, and leaves behind, a member with a broken match with %s', (description, brokenWith) => {
+    const args = setup({ a: patient('a', 'g1', broken(brokenWith)), d: patient('d', 'g1') });
+    const { moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(moved).toEqual(['Patient/d']);
+    expect(flagged).toEqual(['Patient/a']);
+    expect(links(args.members.a)).toEqual(['refer:Patient/g1']);
+    expect(reasonsOf(args.members.a)).toEqual([{
+      reason: 'broken-match-prevents-merge', record: `Patient/${brokenWith}`, from: 'Patient/g1', to: 'Patient/g2',
+    }]);
+    expect(links(args.previousGoldenRecords[0])).toEqual(['seealso:Patient/a']);
+  });
+
+  test('merge holds back and flags followers from different previous golden records with a broken match with each other', () => {
+    // b was on g1 (with a) and g3 (with d); a and d have a broken match with each other
+    const members = { a: patient('a', 'g1', broken('d')), d: patient('d', 'g3', broken('a')) };
+    const args = {
+      patient: patient('b', 'g2'),
+      previousGoldenRecords: [goldenRecord('g1', 'a'), goldenRecord('g3', 'd')],
+      members,
+      newGolden: goldenRecord('g2', 'e', 'b'),
+      scores: matchingB('a', 'd'),
+    };
+    const { moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    // nothing says which of them belongs with b, so a person decides
+    expect(moved).toEqual([]);
+    expect(flagged).toEqual(['Patient/a', 'Patient/d']);
+    expect(reasonsOf(members.a)).toEqual([{
+      reason: 'broken-match-prevents-merge', record: 'Patient/d', from: 'Patient/g1', to: 'Patient/g2',
+    }]);
+    expect(reasonsOf(members.d)).toEqual([{
+      reason: 'broken-match-prevents-merge', record: 'Patient/a', from: 'Patient/g3', to: 'Patient/g2',
+    }]);
+  });
+
+  test('lists a member on two previous golden records once', () => {
+    const member = patient('m', 'g1');
+    member.link.push({ other: { reference: 'Patient/g3' }, type: 'refer' });
+    const args = {
+      patient: patient('b', 'g2'),
+      previousGoldenRecords: [goldenRecord('g1', 'm'), goldenRecord('g3', 'm')],
+      members: { m: member },
+      newGolden: goldenRecord('g2', 'e', 'b'),
+      scores: matchingB('m'),
+    };
+
+    expect(adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' }).moved).toEqual(['Patient/m']);
+    expect(links(member)).toEqual(['refer:Patient/g2']);
+    const flagArgs = { ...args, members: { m: patient('m', 'g1') }, previousGoldenRecords: [goldenRecord('g1', 'm'), goldenRecord('g3', 'm')] };
+    expect(adjudicationMixin.propagateGoldenRecordMove({ ...flagArgs, action: 'flag' }).flagged).toEqual(['Patient/m']);
+  });
+
+  test('a broken match between members left behind does not stop a merge', () => {
+    const args = setup({ a: patient('a', 'g1', broken('d')), d: patient('d', 'g1') });
+    const { moved } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(moved).toEqual(['Patient/a', 'Patient/d']);
+  });
+
+  test('skips a golden record with a human-protected member', () => {
+    const args = setup({ a: patient('a', 'g1', confirmed('d')), d: patient('d', 'g1', confirmed('a')) });
+    const { changed, moved, flagged } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect([changed, moved, flagged]).toEqual([[], [], []]);
+    expect(links(args.members.a)).toEqual(['refer:Patient/g1']);
+  });
+
+  test('moves human-protected members when protection is ignored', () => {
+    const args = setup({ a: patient('a', 'g1', [], [{ ...HUMAN_ADJUDICATION }]) });
+    const { moved } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge', ignoreProtection: true });
+
+    expect(moved).toEqual(['Patient/a']);
+  });
+
+  test('skips a golden record the moving record is still on', () => {
+    const args = setup();
+    args.patient.link.push({ other: { reference: 'Patient/g1' }, type: 'refer' });
+    const { changed } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(changed).toEqual([]);
+  });
+
+  describe('who follows', () => {
+    const follow = (args, options = {}) => adjudicationMixin.propagateGoldenRecordMove({ action: 'merge', ...args, ...options });
+
+    test('an auto-level match with a moving record beats a higher-scoring potential match with a staying one', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/b': auto(6), 'Patient/f': potential(100) } };
+
+      expect(follow(args).moved).toEqual(['Patient/a']);
+    });
+
+    test('a member with only a potential match with the moving records stays', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/b': potential(5) } };
+
+      expect(follow(args).moved).toEqual([]);
+    });
+
+    test('reports the members the follow rule was applied to', () => {
+      const args = setup();
+      args.scores.d = {};
+
+      expect(follow(args).considered).toEqual(['Patient/a', 'Patient/d']);
+    });
+
+    test('a member that matches a staying record better than the moving records stays', () => {
+      // d matches f, on another golden record, better than b
+      const args = setup();
+      args.scores.d = { 'Patient/b': auto(4), 'Patient/f': auto(6) };
+      const { moved, flagged } = follow(args);
+
+      expect(moved).toEqual(['Patient/a']);
+      expect(flagged).toEqual([]);
+      expect(links(args.members.d)).toEqual(['refer:Patient/g1']);
+      expect(links(args.previousGoldenRecords[0])).toEqual(['seealso:Patient/d']);
+    });
+
+    test('a member that no longer matches any moving record stays', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: {} };
+
+      expect(follow(args).moved).toEqual([]);
+      expect(links(args.members.a)).toEqual(['refer:Patient/g1']);
+    });
+
+    test('a member that could not be matched stays', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: null };
+
+      expect(follow(args).moved).toEqual([]);
+    });
+
+    test('a match with a member of the new golden record counts', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/e': auto(5), 'Patient/f': auto(4) } };
+
+      expect(follow(args).moved).toEqual(['Patient/a']);
+    });
+
+    test('a member whose best match is another follower follows', () => {
+      const args = setup();
+      args.scores.d = { 'Patient/a': auto(6), 'Patient/b': auto(2) };
+
+      expect(follow(args).moved).toEqual(['Patient/a', 'Patient/d']);
+    });
+
+    test('a member whose best match stays, stays too', () => {
+      // a matches f better than b, so it stays; d matches a best, so it stays with a
+      const args = setup();
+      args.scores = { a: { 'Patient/b': auto(4), 'Patient/f': auto(6) }, d: { 'Patient/a': auto(6), 'Patient/b': auto(4) } };
+
+      expect(follow(args).moved).toEqual([]);
+    });
+
+    test('a member that matches a record held back by a broken match better than the moving records stays with it', () => {
+      // a has a broken match with e, on g2; d matches a better than b
+      const args = setup({ a: patient('a', 'g1', broken('e')), d: patient('d', 'g1') });
+      args.scores = { a: { 'Patient/b': auto(5) }, d: { 'Patient/a': auto(6), 'Patient/b': auto(4) } };
+      const { moved, flagged } = follow(args);
+
+      expect(moved).toEqual([]);
+      expect(flagged).toEqual(['Patient/a']);
+      expect(links(args.previousGoldenRecords[0])).toEqual(['seealso:Patient/a', 'seealso:Patient/d']);
+    });
+
+    test('a member with a broken match that would not follow anyway is not flagged', () => {
+      const args = setup({ a: patient('a', 'g1', broken('e')) });
+      args.scores = { a: { 'Patient/b': auto(4), 'Patient/f': auto(6) } };
+
+      expect(follow(args)).toMatchObject({ changed: [], moved: [], flagged: [] });
+    });
+
+    test.each([
+      [undefined, []],
+      ['stay', []],
+      ['follow', ['Patient/a']],
+      ['flag', []],
+    ])('a tie between a moving and a staying record is settled by tieBreak %s', (tieBreak, moved) => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/b': auto(5), 'Patient/f': auto(5) } };
+
+      expect(follow(args, { tieBreak }).moved).toEqual(moved);
+    });
+
+    test.each(['merge', 'flag'])('with %s, a tie flagged by tieBreak flag records the moving record it tied with', (action) => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/e': auto(5), 'Patient/f': auto(5) } };
+      const { changed, moved, flagged } = follow(args, { action, tieBreak: 'flag' });
+
+      expect([moved, flagged]).toEqual([[], ['Patient/a']]);
+      expect(changed).toEqual([args.members.a]);
+      expect(links(args.members.a)).toEqual(['refer:Patient/g1']);
+      expect(hasConflictTag(args.members.a)).toBe(true);
+      expect(reasonsOf(args.members.a)).toEqual([
+        { reason: 'golden-record-move-tie', record: 'Patient/e', from: 'Patient/g1', to: 'Patient/g2' },
+      ]);
+    });
+
+    test.each(['stay', 'follow'])('tieBreak %s flags nothing', (tieBreak) => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/b': auto(5), 'Patient/f': auto(5) } };
+
+      expect(follow(args, { tieBreak }).flagged).toEqual([]);
+    });
+
+    test('tieBreak flag doesn\'t flag a member whose tie is broken once another member follows', () => {
+      // a ties b with d; d follows, so d no longer counts as staying
+      const args = setup();
+      args.scores = { a: { 'Patient/b': auto(5), 'Patient/d': auto(5) }, d: { 'Patient/b': auto(8) } };
+      const { moved, flagged } = follow(args, { tieBreak: 'flag' });
+
+      expect(moved).toEqual(['Patient/d', 'Patient/a']);
+      expect(flagged).toEqual([]);
+    });
+
+    test('tieBreak flag doesn\'t flag a member whose only tie is with a potential match', () => {
+      const args = setup({ a: patient('a', 'g1') });
+      args.scores = { a: { 'Patient/b': potential(5), 'Patient/f': potential(5) } };
+
+      expect(follow(args, { tieBreak: 'flag' }).flagged).toEqual([]);
+    });
+
+    test('tieBreak flag flags a member held back by a broken match only for the broken match', () => {
+      // a has a broken match with e, so it's held back; d then ties a, which stays, with b
+      const args = setup({ a: patient('a', 'g1', broken('e')), d: patient('d', 'g1') });
+      args.scores = { a: { 'Patient/b': auto(5) }, d: { 'Patient/a': auto(5), 'Patient/b': auto(5) } };
+      const { moved, flagged } = follow(args, { tieBreak: 'flag' });
+
+      expect(moved).toEqual([]);
+      expect(flagged).toEqual(['Patient/a', 'Patient/d']);
+      expect(reasonsOf(args.members.a).map((r) => r.reason)).toEqual(['broken-match-prevents-merge']);
+      expect(reasonsOf(args.members.d)).toEqual([
+        { reason: 'golden-record-move-tie', record: 'Patient/b', from: 'Patient/g1', to: 'Patient/g2' },
+      ]);
+    });
+
+    test.each(['merge', 'flag'])('with %s, members that match only each other stay', (action) => {
+      const args = setup();
+      args.scores = { a: { 'Patient/d': auto(10) }, d: { 'Patient/a': auto(10) } };
+
+      expect(follow(args, { action })).toMatchObject({ changed: [], moved: [], flagged: [] });
+    });
+
+    test('members that match each other better than the moving record stay', () => {
+      const args = setup();
+      args.scores = {
+        a: { 'Patient/d': auto(10), 'Patient/f': auto(9), 'Patient/b': auto(1) },
+        d: { 'Patient/a': auto(10), 'Patient/f': auto(9), 'Patient/b': auto(1) },
+      };
+
+      expect(follow(args).moved).toEqual([]);
+    });
+
+    test.each([false, true])('the outcome doesn\'t depend on the order of the previous golden records (reversed: %s)', (reverse) => {
+      // b was on g1 (with a) and g3 (with d); a matches d best, and d matches b best
+      const previousGoldenRecords = [goldenRecord('g1', 'a'), goldenRecord('g3', 'd')];
+      const args = {
+        patient: patient('b', 'g2'),
+        previousGoldenRecords: reverse ? previousGoldenRecords.reverse() : previousGoldenRecords,
+        members: { a: patient('a', 'g1'), d: patient('d', 'g3') },
+        newGolden: goldenRecord('g2', 'e', 'b'),
+        scores: { a: { 'Patient/d': auto(10), 'Patient/b': auto(5) }, d: { 'Patient/a': auto(10), 'Patient/b': auto(20) } },
+      };
+
+      expect(follow(args).moved.sort()).toEqual(['Patient/a', 'Patient/d']);
+    });
+
+    test('flag flags only the members that would follow', () => {
+      const args = setup();
+      args.scores.d = { 'Patient/b': auto(4), 'Patient/f': auto(6) };
+
+      expect(follow(args, { action: 'flag' }).flagged).toEqual(['Patient/a']);
+      expect(hasConflictTag(args.members.d)).toBe(false);
+    });
+  });
+
+  test('changes nothing when no members remain', () => {
+    const args = setup({});
+    const { changed } = adjudicationMixin.propagateGoldenRecordMove({ ...args, action: 'merge' });
+
+    expect(changed).toEqual([]);
+    expect(args.previousGoldenRecords[0].link).toEqual([]);
+  });
+});
+
+describe('bestMatchScores', () => {
+  test('gives each record its strongest match under any rule, an auto-level match beating any potential match', () => {
+    const scores = adjudicationMixin.bestMatchScores([
+      { autoMatchResults: [{ _id: 'a', _score: 6 }], potentialMatchResults: [{ _id: 'b', _score: 3 }], conflictsMatchResults: [] },
+      { autoMatchResults: [], potentialMatchResults: [{ _id: 'a', _score: 9 }, { _id: 'c', _score: '4' }], conflictsMatchResults: [{ _id: 'b', _score: 2 }] },
+    ]);
+
+    expect(scores).toEqual({
+      'Patient/a': { auto: true, score: 6, potential: true },
+      'Patient/b': { auto: true, score: 2, potential: true },
+      'Patient/c': { auto: false, score: 4, potential: true },
+    });
+  });
+
+  test('says whether a record was only an auto-level match', () => {
+    const scores = adjudicationMixin.bestMatchScores([
+      { autoMatchResults: [{ _id: 'a', _score: 6 }], potentialMatchResults: [], conflictsMatchResults: [{ _id: 'b', _score: 2 }] },
+    ]);
+
+    expect(scores).toEqual({ 'Patient/a': { auto: true, score: 6, potential: false }, 'Patient/b': { auto: true, score: 2, potential: false } });
+  });
+
+  test('decides from each rule\'s auto-match threshold whether a hit reached it, whatever list it is in', () => {
+    // matching lists a potential match on the best auto match's golden record as an auto match
+    const scores = adjudicationMixin.bestMatchScores([
+      { rule: { autoMatchThreshold: 5 }, autoMatchResults: [{ _id: 'a', _score: 6 }, { _id: 'b', _score: 3 }], potentialMatchResults: [], conflictsMatchResults: [] },
+    ]);
+
+    expect(scores).toEqual({
+      'Patient/a': { auto: true, score: 6, potential: false },
+      'Patient/b': { auto: false, score: 3, potential: true },
+    });
+  });
+
+  test('ignores records FHIR did not return', () => {
+    const scores = adjudicationMixin.bestMatchScores([
+      { autoMatchResults: [{ _id: 'gone', _score: 9 }], potentialMatchResults: [{ _id: 'a', _score: 3 }], conflictsMatchResults: [] },
+    ], ['a']);
+
+    expect(scores).toEqual({ 'Patient/a': { auto: false, score: 3, potential: true } });
+  });
+
+  test('is empty without results', () => {
+    expect(adjudicationMixin.bestMatchScores(undefined)).toEqual({});
+  });
+});
+
 describe('flag reasons', () => {
   const details = { reason: 'golden-record-member-moved', record: 'Patient/b', from: 'Patient/g1', to: 'Patient/g2' };
 
