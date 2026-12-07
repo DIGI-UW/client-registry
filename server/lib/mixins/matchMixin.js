@@ -1851,7 +1851,8 @@ const addPatient = (clientID, patientsBundle, callback) => {
               }
               const failed = err ? [] : failedBatchEntries(bundle, body);
               if (failed.length > 0) {
-                const description = `Unable to save ${failed.join(', ')}, so no other records were moved or flagged`;
+                const description = `Unable to save ${failed.join(', ')}` + (afterSave.length > 0
+                  ? `, so the follow step for Patient/${existingPatient.resource.id} was skipped` : '');
                 logger.error(description);
                 if (operSummary.outcome !== '8') {
                   operSummary.outcome = '8';
