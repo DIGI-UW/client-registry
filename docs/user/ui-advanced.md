@@ -7,7 +7,7 @@ The OpenCR User Interface has advanced features for human adjudication to conduc
 
 ## Action Required Tab
 
-The home page has an action required tab. On this tab are a list of the flagged records. They may have one of two potential areas of human adjudication.
+The home page has an action required tab. On this tab are a list of the flagged records. They may have any of a few potential areas of human adjudication.
 
 1. **Potential matches**: These are matches which passed a minimum threshhold but another match was higher.
 2. **Conflicts on match**: These matches passed a high threshhold and are very close to the chosen match.
@@ -16,6 +16,16 @@ The home page has an action required tab. On this tab are a list of the flagged 
 ![](../images/actionrequired.png)
 
 In a column on the right are the reasons for action being required.
+
+Records can also be flagged when a record they were grouped with moves to another golden record (see [Configuration](../admin/configuration.md#matching-options)). Their reason column then names what happened:
+
+- **Group member moved**: a record on the same golden record moved to another one. Check whether this record belongs with it.
+- **Group member split off**: a record on the same golden record stopped matching and was given a new golden record.
+- **Move tie**: a record on the same golden record moved, and this record matches a record going with it exactly as strongly as one that isn't, so it stayed.
+- **Broken match blocked move**: this record would have moved with the others, but a reviewer broke its match with one of the records there.
+- **Confirmed record matches elsewhere**: a reviewer confirmed this record's match, but it now matches another golden record automatically.
+
+The full view of a flagged record (see [Views](#views)) explains each reason under **Flag reasons**, naming the record involved and the golden records, and when it happened. Saving the record's page clears its reasons along with its flag.
 
 Clicking on a record gives you only one set of actions for that record and its related record. Once that record is resolved in some way, through actions 1-3 above, then the next set of records will be loaded. Another way to get to a specific record is to search for it from the main actions required tab.
 

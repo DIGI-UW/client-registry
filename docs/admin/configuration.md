@@ -117,6 +117,25 @@ Contents of `server/config/config_development_template.json`
 
 `app.installed` can be left to True. This tells the Client Registry Service to load structure definitions into HAPI FHIR Server, otherwise it will not.
 
+### Matching Options
+
+There are a number of settings under "matching" that control the matching
+behavior of the registry.
+
+`matching.autoMatchPatientWithHumanAdjudTag` (default `false`) controls whether automatic matching may override a reviewer's decisions. When a reviewer saves a group of records on the resolve page, the records they confirmed belong together are protected: a later resubmission won't move them apart, and a record that now matches elsewhere is flagged for review instead. Setting this to `true` removes that protection, so confirmed records are re-matched like any other.
+
+`matching.propagateGoldenRecordMoves` (default `false`) decides what happens to the records a resubmitted record leaves behind. It only works with OpenSearch/Elasticsearch matching (`matching.tool: "elasticsearch"`), not with the mediator.
+
+For example, Ed Jones from Hospital A and Ed Jones from Hospital B share golden record 1, and Taylor Smith from Hospital C is on golden record 2. Hospital B updates its Ed Jones record, which now matches Taylor Smith more strongly, so it moves to golden record 2. With this setting off, Hospital A's Ed Jones stays on golden record 1 and nothing records that anything happened. With it on:
+
+- Hospital A's record follows only if it automatically matches the records moving to golden record 2 (Hospital B's Ed Jones, Taylor Smith, or another record that's following) more strongly than any record staying behind. A potential match isn't enough.
+- The decision rule that matched Hospital B's record to golden record 2 decides, with its `onGoldenRecordMove` property, whether followers are moved (`merge`) or flagged for review (`flag`, the default). See [Decision Rules](decision_rules.md).
+- Records confirmed by a reviewer never move this way; the records left with them are flagged instead. A record with a broken match against the records it would join stays behind and is flagged.
+
+`matching.goldenRecordMoveTieBreak` decides what a record does when it matches a record that's moving and a record that's staying equally strongly: `stay` (the default), `follow`, or `flag`, which keeps it in place and flags it for review.
+
+Every flag these settings raise records its reason, which reviewers see on the Action Required tab. See [Human Adjudication](../user/ui-advanced.md).
+
 ### Mediator App Configuration
 
 `mediator.register` to true if the application will run as a mediator. Or, to false if the app will run as standalone.

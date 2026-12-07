@@ -44,6 +44,8 @@
       "tool": "elasticsearch",
       "boostMode": "",
       "autoMatchPatientWithHumanAdjudTag": false,
+      "propagateGoldenRecordMoves": false,
+      "goldenRecordMoveTieBreak": "",
       "resolvePotentialOfPotentials": false
     },
     "clients": [
@@ -91,6 +93,8 @@
     },
     "__comments": {
       "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch",
-      "matching.boostMode": "How a decision rule's score is combined with the search engine's own score for the query, either sum (the default when blank) or replace. With sum, a rule without filters or phonetic fields scores 1 more than its matching fields (from match_all), and a rule with phonetic fields adds a text-relevance score that has no upper limit. With replace, only the fields count, so lower autoMatchThreshold and potentialMatchThreshold by that 1 for rules without filters or phonetic fields, and phonetic fields only exclude candidates rather than adding to the score."
+      "matching.boostMode": "How a decision rule's score is combined with the search engine's own score for the query, either sum (the default when blank) or replace. With sum, a rule without filters or phonetic fields scores 1 more than its matching fields (from match_all), and a rule with phonetic fields adds a text-relevance score that has no upper limit. With replace, only the fields count, so lower autoMatchThreshold and potentialMatchThreshold by that 1 for rules without filters or phonetic fields, and phonetic fields only exclude candidates rather than adding to the score.",
+      "matching.propagateGoldenRecordMoves": "Whether the records left on a golden record follow a resubmitted record that auto-matches a different, existing golden record (search engine matching only, not the mediator). A record follows only if it auto-matches the moving record, the new golden record's records or another follower, and that match is stronger than any match with a record that stays (an auto match beats a potential match; scores decide between matches of the same kind). When true, the decision rule behind that auto match decides with its onGoldenRecordMove property: merge moves the followers to the new golden record, while flag (the default) flags them for review. Records a person has confirmed are never moved (unless matching.autoMatchPatientWithHumanAdjudTag is true), and a follower with a broken match against the moving record or the new golden record's records is flagged instead of moved. Default false.",
+      "matching.goldenRecordMoveTieBreak": "When matching.propagateGoldenRecordMoves is true, what a record left behind does when its best match among the records moving and its best match among the records staying are equally strong (auto matches with the same score): stay (the default when blank), follow, or flag (stay and flag the record for review)."
     }
   }

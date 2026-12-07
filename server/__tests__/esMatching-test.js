@@ -172,3 +172,123 @@ describe('performMatch across multiple decision rules', () => {
     expect(ids(result.matchedGoldenRecords)).toEqual([]);
   });
 });
+
+describe('performMatch matchedRule', () => {
+  beforeEach(() => {
+    config.set('rules', RULES);
+  });
+
+  test('is the rule behind the auto match that chose the golden record', async () => {
+    setRuleHits(RULES[0], [['auto-c', 2]]);
+    setRuleHits(RULES[1], [['auto-a', 6]]);
+    setFhirSearch('_id=auto-c,auto-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(patient('auto-a', 'golden-a')),
+      include(golden('golden-c', 'auto-c')),
+      include(golden('golden-a', 'auto-a')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(result.matchedRule).toBe(RULES[1]);
+  });
+
+  test('is the higher-scoring rule when both rules auto-matched the same record', async () => {
+    setRuleHits(RULES[0], [['auto-c', 7]]);
+    setRuleHits(RULES[1], [['auto-c', 6]]);
+    setFhirSearch('_id=auto-c,auto-c&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      include(golden('golden-c', 'auto-c')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(result.matchedRule).toBe(RULES[0]);
+  });
+
+  test('is the earlier rule when both rules gave the same record the same score', async () => {
+    setRuleHits(RULES[0], [['auto-c', 6]]);
+    setRuleHits(RULES[1], [['auto-c', 6]]);
+    setFhirSearch('_id=auto-c,auto-c&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      include(golden('golden-c', 'auto-c')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(result.matchedRule).toBe(RULES[0]);
+  });
+
+  test('follows the tie-break that prefers a record on the current golden record', async () => {
+    setRuleHits(RULES[0], [['auto-c', 6]]);
+    setRuleHits(RULES[1], [['auto-a', 6]]);
+    setFhirSearch('_id=auto-c,auto-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(patient('auto-a', 'golden-a')),
+      include(golden('golden-c', 'auto-c')),
+      include(golden('golden-a', 'auto-a')),
+    ]);
+
+    const result = await new Promise((resolve) => {
+      performMatch({ sourceResource: SOURCE, ignoreList: [SOURCE.id], currentGoldenLink: 'golden-a' }, resolve);
+    });
+
+    expect(ids(result.matchedGoldenRecords)).toEqual(['golden-a']);
+    expect(result.matchedRule).toBe(RULES[1]);
+  });
+
+  test('is undefined when nothing auto-matched', async () => {
+    setRuleHits(RULES[0], []);
+    setRuleHits(RULES[1], [['potential-a', 4]]);
+    setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
+
+    const result = await runMatch();
+
+    expect(result.matchedRule).toBeUndefined();
+  });
+});
+
+describe('performMatch with a matched record that has no golden record link', () => {
+  beforeEach(() => {
+    config.set('rules', RULES);
+  });
+  const unlinked = (id) => ({ resourceType: 'Patient', id });
+
+  test('reports an unlinked potential match as a potential match', async () => {
+    setRuleHits(RULES[0], [['auto-c', 2]]);
+    setRuleHits(RULES[1], [['unlinked-p', 4]]);
+    setFhirSearch('_id=auto-c&_include=Patient:link', [match(patient('auto-c', 'golden-c')), include(golden('golden-c', 'auto-c'))]);
+    setFhirSearch('_id=unlinked-p', [match(unlinked('unlinked-p'))]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-c']);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['unlinked-p']);
+  });
+
+  test('reports no matched rule when the winning auto match has no golden record', async () => {
+    setRuleHits(RULES[0], [['unlinked-a', 2]]);
+    setRuleHits(RULES[1], []);
+    setFhirSearch('_id=unlinked-a&_include=Patient:link', [match(unlinked('unlinked-a'))]);
+
+    const result = await runMatch();
+
+    expect(ids(result.matchedGoldenRecords)).toEqual([]);
+    expect(result.matchedRule).toBeUndefined();
+  });
+
+  test('reports an unlinked auto match that didn\'t decide the golden record as a conflict', async () => {
+    setRuleHits(RULES[0], [['auto-c', 3], ['unlinked-a', 2]]);
+    setRuleHits(RULES[1], []);
+    setFhirSearch('_id=auto-c,unlinked-a&_include=Patient:link', [
+      match(patient('auto-c', 'golden-c')),
+      match(unlinked('unlinked-a')),
+      include(golden('golden-c', 'auto-c')),
+    ]);
+
+    const result = await runMatch();
+
+    expect(ids(result.FHIRAutoMatched)).toEqual(['auto-c']);
+    expect(ids(result.FHIRConflictsMatches)).toEqual(['unlinked-a']);
+  });
+});

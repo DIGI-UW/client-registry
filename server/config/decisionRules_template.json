@@ -1,6 +1,7 @@
 {
   "__comments": {
     "path": "Its a fhir path, for syntax refer to https://www.hl7.org/fhir/fhirpath.html",
+    "onGoldenRecordMove": "Optional, search engine matching only. What happens, when matching.propagateGoldenRecordMoves is true, to the records left on a golden record when a resubmitted record leaves it because of an auto match from this rule: merge moves them to the record's new golden record, flag (the default) flags them for review.",
     "type": "String, Date, Number or Boolean",
     "threshold": {
       "levenshtein": "Lower the number, the closer the match, 0 being exact match",

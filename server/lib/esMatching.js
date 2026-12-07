@@ -279,6 +279,11 @@ const getESDocument = (query, callback) => {
   );
 };
 
+/**
+ * Matches `sourceResource` against the index with every decision rule. Besides the matches, the result's
+ * `matchedRule` is the decision rule behind the auto match that chose `matchedGoldenRecords`, or undefined when
+ * nothing auto-matched.
+ */
 const performMatch = ({
   sourceResource,
   currentGoldenLink,
@@ -466,6 +471,19 @@ const performMatch = ({
           }
         }
         if(resourceID) {
+          // the rule behind the auto match that chose the golden record: if more than one rule auto-matched that
+          // record, the one with the higher score, or the earlier rule on a tie
+          let matchedRule;
+          let matchedRuleScore;
+          for (const esmatched of ESMatches) {
+            for (const res of esmatched.autoMatchResults) {
+              const score = parseFloat(res['_score']);
+              if (res['_id'] === resourceID && (matchedRuleScore === undefined || score > matchedRuleScore)) {
+                matchedRule = esmatched.rule;
+                matchedRuleScore = score;
+              }
+            }
+          }
           // get golden id of the resource that had higher score
           let goldenID;
           for (const entry of fhirMatchResults.entry) {
@@ -477,7 +495,8 @@ const performMatch = ({
           }
           // remove any other matched resources that has different golden id than the one with highest score
           for(let fhirMatch of fhirMatchResults.entry) {
-            let sameGoldenID = fhirMatch.resource.link.find((link) => {
+            // a record that isn't linked to a golden record yet can't share the chosen one
+            let sameGoldenID = (fhirMatch.resource.link || []).find((link) => {
               return link && link.other && link.other.reference === goldenID;
             });
             if(sameGoldenID) {
@@ -509,7 +528,7 @@ const performMatch = ({
           let total = FHIRPotentialMatches.entry.length;
           for(let potentialIndex = 0; potentialIndex < total; potentialIndex++) {
             let potentialMatch = FHIRPotentialMatches.entry[potentialIndex - deletedIndex].resource;
-            let sameGoldenID = potentialMatch.link.find((link) => {
+            let sameGoldenID = (potentialMatch.link || []).find((link) => {
               return link && link.other && link.other.reference === goldenID;
             });
             if(sameGoldenID) {
@@ -542,7 +561,9 @@ const performMatch = ({
             FHIRPotentialMatches,
             FHIRConflictsMatches,
             ESMatches,
-            matchedGoldenRecords: goldenRecords
+            matchedGoldenRecords: goldenRecords,
+            // a winning record with no golden record chose none
+            matchedRule: goldenRecords.entry.length > 0 ? matchedRule : undefined
           });
         } else {
           logger.info('Done matching');

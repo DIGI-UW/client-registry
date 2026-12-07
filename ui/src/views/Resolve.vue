@@ -137,6 +137,9 @@
             </template>
             <template v-slot:item.source_id="{ item }">
               <a @click="goTo('client',{ clientId: item.uid, sourceId: item.source_id })">{{ item.source_id }}</a>
+              <v-chip v-if="isPotentialMatchOnSameCRID(item)" x-small outlined color="info" class="ml-2">
+                {{ $t('potential_match_same_cr_id') }}
+              </v-chip>
             </template>
             <template v-slot:item.view="{ item }">
               <v-switch v-model="showCard[item.source_id]" hide-details @change="if ( showCard[item.source_id] ) $vuetify.goTo($refs.fullCards)"></v-switch>
@@ -223,6 +226,22 @@
                 <v-list-item-content>{{source_id}}:</v-list-item-content>
                 <v-list-item-content>{{score}}</v-list-item-content>
               </v-list-item>
+              <template v-if="data.flagReasons && data.flagReasons.length">
+                <v-divider></v-divider>
+                <v-list-item>
+                  <h5 class="text-uppercase">{{ $t('flag_reasons') }}</h5>
+                </v-list-item>
+                <v-list-item
+                  v-for="(flag, index) in data.flagReasons"
+                  :key="data.source_id+'-flag-'+index"
+                  >
+                  <v-list-item-content>
+                    <v-list-item-title>{{ flagReasonLabel(flag.reason) }}</v-list-item-title>
+                    <div class="text-body-2">{{ flagReasonDetail(flag) }}</div>
+                    <div class="text-caption" v-if="flag.date">{{ flag.date | formatDate("MMMM do yyyy HH:mm") }}</div>
+                  </v-list-item-content>
+                </v-list-item>
+              </template>
 
             </v-list>
           </v-card>
@@ -400,6 +419,35 @@ export default {
     }
   },
   methods: {
+    /**
+     * True if `item` is a potential match of the record the page was opened for and both are still on the CR ID they
+     * started on, which is the same one. A potential match is usually on another CR ID, so this tells the reviewer
+     * the two records are already together.
+     */
+    isPotentialMatchOnSameCRID: function( item ) {
+      const opened = this.resolves.find( resolve => resolve.id === this.$route.params.clientId )
+      if ( !opened || item === opened || !opened.matchTypes || opened.matchTypes[item.source_id] !== 'potential' ) {
+        return false
+      }
+      return opened.uid === opened.ouid && item.uid === opened.uid && item.ouid === opened.ouid
+    },
+    /**
+     * Explains a flag reason from the server's `flagReasons`. The record it names is shown by source, and a CR ID by
+     * its nickname when that CR ID is on the page.
+     */
+    flagReasonDetail: function( flag ) {
+      const key = `flag_reason_detail_${flag.reason}`
+      if ( !this.$te(key) ) {
+        return ''
+      }
+      const record = flag.record || {}
+      const crid = ( id ) => id && this.nickname[id] ? this.cridDisplay(id) : id
+      return this.$t(key, {
+        record: record.source_id ? `${record.source || ''} ${record.source_id}`.trim() : record.id,
+        from: crid(flag.from),
+        to: crid(flag.to)
+      })
+    },
     organizeResolves: function( firstTime ) {
       this.loading = true
       for( let idx of Object.keys(this.crids) ) {

@@ -15,6 +15,11 @@ export const generalMixin = {
         }
       })
     },
+    /** @returns The short label for a flag reason code (see the server's FLAG_REASONS), or the code if it has none */
+    flagReasonLabel(code) {
+      const key = `flag_reason_${code}`;
+      return this.$te(key) ? this.$t(key) : code;
+    },
     // Comma-separated display names of the systems that submitted a record, given the record (read from its clientid
     // tags), its list of client ids, or one client id.
     getSubmittingSystems(source) {
