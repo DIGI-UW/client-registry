@@ -183,7 +183,7 @@ function pixmRequest({
     });
   } else {
     const srcId = sourceIdentifier.split('|');
-    if (srcId.length !== 2) {
+    if (srcId.length !== 2 || !srcId[0] || !srcId[1]) {
       outcome.issue.push({
         "severity": "error",
         "code": "processing",
@@ -196,16 +196,24 @@ function pixmRequest({
   }
   // targetSystem may be repeated, which arrives as an array
   const targetSystems = [].concat(targetSystem || []);
+  const [sourceSystem, sourceValue] = sourceIdentifier.split('|');
+  // Built before the search: once the client has gone, req.ip can be undefined
+  const auditEvent = pixmQueryAuditEvent(req, sourceSystem, sourceValue);
   const query = `identifier=${sourceIdentifier}&_include:recurse=Patient:link`;
   fhirWrapper.getResource({
     resource: 'Patient',
     query
   }, (resourceData, statusCode) => {
+    const found = resourceData.entry && resourceData.entry.length > 0;
+    const succeeded = statusCode >= 200 && statusCode < 300;
+    if (succeeded && !found) {
+      return callback(operationOutcome('not-found', 'sourceIdentifier Patient Identifier not found'), 404);
+    }
     const parameters = {
       resourceType: 'Parameters',
       parameter: []
     };
-    if (resourceData.entry && resourceData.entry.length > 0) {
+    if (found) {
       for (const entry of resourceData.entry) {
         const isGoldenRec = entry.resource.meta.tag && entry.resource.meta.tag.find((tag) => {
           return tag.code === config.get('codes:goldenRecord');
@@ -215,6 +223,7 @@ function pixmRequest({
         }
         // With targetSystem, only records with an identifier in one of those systems are returned
         const identifiers = (entry.resource.identifier || [])
+          .filter((identifier) => identifier.system !== sourceSystem || identifier.value !== sourceValue)
           .filter((identifier) => targetSystems.length === 0 || targetSystems.includes(identifier.system));
         if (targetSystems.length > 0 && identifiers.length === 0) {
           continue;
@@ -228,7 +237,16 @@ function pixmRequest({
         }
       }
     }
-    return callback(parameters, statusCode);
+    callback(parameters, statusCode);
+    if (succeeded) {
+      fhirWrapper.create(auditEvent, (code, err) => {
+        if (err) {
+          logger.error(`Failed to save the PIXm query audit event: ${err.message}`);
+        } else if (code < 200 || code >= 300) {
+          logger.error(`Failed to save the PIXm query audit event, the FHIR server returned ${code}`);
+        }
+      });
+    }
   });
 
   const populateId = (identifier) => {
@@ -242,6 +260,57 @@ function pixmRequest({
       parameter.valueIdentifier.value = identifier.value;
     }
     return parameter;
+  };
+}
+
+/**
+ * Builds the AuditEvent a Patient Identifier Cross-reference Manager records for an ITI-83 query, per
+ * https://profiles.ihe.net/ITI/PIXm/StructureDefinition-IHE.PIXm.Query.Audit.Manager.html
+ */
+function pixmQueryAuditEvent(req, sourceSystem, sourceValue) {
+  let clientID;
+  if (req.connection && typeof req.connection.getPeerCertificate === 'function') {
+    const cert = req.connection.getPeerCertificate();
+    clientID = cert && cert.subject && cert.subject.CN;
+  } else {
+    clientID = req.headers['x-openhim-clientid'];
+  }
+  const clientAddress = req.ip.replace(/^::ffff:/, '');
+  const registry = { identifier: { value: config.get('systems:CRBaseURI') } };
+  const dicomRole = code => ({ coding: [{ system: 'http://dicom.nema.org/resources/ontology/DCM', code }] });
+  const queryIndex = req.originalUrl.indexOf('?');
+  const queryString = queryIndex === -1 ? '' : req.originalUrl.slice(queryIndex + 1);
+  return {
+    resourceType: 'AuditEvent',
+    type: { system: 'http://terminology.hl7.org/CodeSystem/audit-event-type', code: 'rest' },
+    subtype: [
+      { system: 'http://hl7.org/fhir/restful-interaction', code: 'search-type' },
+      { system: 'urn:ihe:event-type-code', code: 'ITI-83', display: 'Mobile Patient Identifier Cross-reference Query' }
+    ],
+    action: 'E',
+    recorded: new Date().toISOString(),
+    outcome: '0',
+    agent: [{
+      type: dicomRole('110153'),
+      who: clientID ? { identifier: { value: clientID } } : { display: clientAddress },
+      requestor: true,
+      network: { address: clientAddress, type: '2' }
+    }, {
+      type: dicomRole('110152'),
+      who: registry,
+      requestor: false,
+      network: { address: req.hostname, type: '1' }
+    }],
+    source: { observer: registry },
+    entity: [{
+      type: { system: 'http://terminology.hl7.org/CodeSystem/audit-entity-type', code: '2' },
+      role: { system: 'http://terminology.hl7.org/CodeSystem/object-role', code: '24' },
+      query: Buffer.from(queryString).toString('base64')
+    }, {
+      type: { system: 'http://terminology.hl7.org/CodeSystem/audit-entity-type', code: '1', display: 'Person' },
+      role: { system: 'http://terminology.hl7.org/CodeSystem/object-role', code: '1', display: 'Patient' },
+      what: { identifier: { system: sourceSystem, value: sourceValue } }
+    }]
   };
 }
 
