@@ -226,8 +226,8 @@ describe('Patient/$ihe-pix validation', () => {
       resourceType: 'Bundle',
       entry: [
         pixPatient('p1', ['http://sys', '123'], ['http://emr', 'e-1']),
-        pixPatient('p2', ['http://lab', 'l-1']),
-        pixPatient('p3', ['http://nid', 'n-1']),
+        pixPatient('p2', ['http://lab', 'l-1'], ['http://sys', '456']),
+        pixPatient('p3', ['http://nid', 'n-1'], ['http://other', '123']),
         { resource: { resourceType: 'Patient', id: 'p4', meta: {} } },
         { resource: { resourceType: 'Patient', id: 'g1', meta: { tag: [{ code: config.get('codes:goldenRecord') }] } } },
       ],
@@ -257,8 +257,8 @@ describe('Patient/$ihe-pix validation', () => {
     expect(res.status).toBe(200);
     expect(res.json.parameter).toEqual([
       targetId('p1'), targetIdentifier('http://emr', 'e-1'),
-      targetId('p2'), targetIdentifier('http://lab', 'l-1'),
-      targetId('p3'), targetIdentifier('http://nid', 'n-1'),
+      targetId('p2'), targetIdentifier('http://lab', 'l-1'), targetIdentifier('http://sys', '456'),
+      targetId('p3'), targetIdentifier('http://nid', 'n-1'), targetIdentifier('http://other', '123'),
       targetId('p4'),
     ]);
   });
@@ -278,11 +278,11 @@ describe('Patient/$ihe-pix validation', () => {
     ]);
   });
 
-  test('a targetSystem that only the sourceIdentifier is in returns no parameters', async () => {
+  test('with the sourceIdentifier system as targetSystem returns the other identifiers in it, not the sourceIdentifier', async () => {
     fhirHandler = pixResults;
     const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123&targetSystem=http://sys');
     expect(res.status).toBe(200);
-    expect(res.json).toEqual({ resourceType: 'Parameters', parameter: [] });
+    expect(res.json.parameter).toEqual([targetId('p2'), targetIdentifier('http://sys', '456')]);
   });
 
   test('an identifier that matches no record is a 404 not-found OperationOutcome, and is not audited', async () => {
@@ -300,8 +300,22 @@ describe('Patient/$ihe-pix validation', () => {
     fhirHandler = () => ({ status: 500, body: { resourceType: 'OperationOutcome', issue: [] } });
     const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
     expect(res.status).toBe(500);
+    expect(res.json).toEqual({
+      resourceType: 'OperationOutcome',
+      issue: [{ severity: 'error', code: 'exception', diagnostics: 'Searching for the sourceIdentifier failed' }],
+    });
     await new Promise(resolve => setTimeout(resolve, 200));
     expect(auditWrites()).toHaveLength(0);
+  });
+
+  test('a sourceIdentifier the search query cannot carry is a 400 OperationOutcome without a FHIR call', async () => {
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|a=b');
+    expect(res.status).toBe(400);
+    expect(res.json.issue).toEqual([
+      { severity: 'error', code: 'exception', diagnostics: 'Searching for the sourceIdentifier failed' },
+    ]);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(fhirRequests).toHaveLength(0);
   });
 
   const auditEventWritten = async () => {

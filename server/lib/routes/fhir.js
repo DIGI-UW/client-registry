@@ -204,49 +204,47 @@ function pixmRequest({
     resource: 'Patient',
     query
   }, (resourceData, statusCode) => {
+    if (statusCode < 200 || statusCode >= 300) {
+      return callback(operationOutcome('exception', 'Searching for the sourceIdentifier failed'), statusCode);
+    }
     const found = resourceData.entry && resourceData.entry.length > 0;
-    const succeeded = statusCode >= 200 && statusCode < 300;
-    if (succeeded && !found) {
+    if (!found) {
       return callback(operationOutcome('not-found', 'sourceIdentifier Patient Identifier not found'), 404);
     }
     const parameters = {
       resourceType: 'Parameters',
       parameter: []
     };
-    if (found) {
-      for (const entry of resourceData.entry) {
-        const isGoldenRec = entry.resource.meta.tag && entry.resource.meta.tag.find((tag) => {
-          return tag.code === config.get('codes:goldenRecord');
-        });
-        if (isGoldenRec) {
-          continue;
-        }
-        // With targetSystem, only records with an identifier in one of those systems are returned
-        const identifiers = (entry.resource.identifier || [])
-          .filter((identifier) => identifier.system !== sourceSystem || identifier.value !== sourceValue)
-          .filter((identifier) => targetSystems.length === 0 || targetSystems.includes(identifier.system));
-        if (targetSystems.length > 0 && identifiers.length === 0) {
-          continue;
-        }
-        parameters.parameter.push({
-          name: 'targetId',
-          valueReference: { reference: `Patient/${entry.resource.id}` }
-        });
-        for (const identifier of identifiers) {
-          parameters.parameter.push(populateId(identifier));
-        }
+    for (const entry of resourceData.entry) {
+      const isGoldenRec = entry.resource.meta.tag && entry.resource.meta.tag.find((tag) => {
+        return tag.code === config.get('codes:goldenRecord');
+      });
+      if (isGoldenRec) {
+        continue;
+      }
+      // With targetSystem, only records with an identifier in one of those systems are returned
+      const identifiers = (entry.resource.identifier || [])
+        .filter((identifier) => identifier.system !== sourceSystem || identifier.value !== sourceValue)
+        .filter((identifier) => targetSystems.length === 0 || targetSystems.includes(identifier.system));
+      if (targetSystems.length > 0 && identifiers.length === 0) {
+        continue;
+      }
+      parameters.parameter.push({
+        name: 'targetId',
+        valueReference: { reference: `Patient/${entry.resource.id}` }
+      });
+      for (const identifier of identifiers) {
+        parameters.parameter.push(populateId(identifier));
       }
     }
     callback(parameters, statusCode);
-    if (succeeded) {
-      fhirWrapper.create(auditEvent, (code, err) => {
-        if (err) {
-          logger.error(`Failed to save the PIXm query audit event: ${err.message}`);
-        } else if (code < 200 || code >= 300) {
-          logger.error(`Failed to save the PIXm query audit event, the FHIR server returned ${code}`);
-        }
-      });
-    }
+    fhirWrapper.create(auditEvent, (code, err) => {
+      if (err) {
+        logger.error(`Failed to save the PIXm query audit event: ${err.message}`);
+      } else if (code < 200 || code >= 300) {
+        logger.error(`Failed to save the PIXm query audit event, the FHIR server returned ${code}`);
+      }
+    });
   });
 
   const populateId = (identifier) => {
