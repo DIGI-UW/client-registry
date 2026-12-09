@@ -12,6 +12,7 @@ const http = require('http');
 const express = require('express');
 const config = require('../lib/config');
 const fhirRouter = require('../lib/routes/fhir');
+const logger = require('../lib/winston');
 
 const BASIC_AUTH = `Basic ${Buffer.from('hapi:hapi').toString('base64')}`;
 
@@ -25,10 +26,20 @@ let originalBaseURL;
 
 beforeAll(async () => {
   fhirServer = http.createServer((req, res) => {
-    fhirRequests.push({ method: req.method, url: req.url, headers: req.headers });
-    const { status = 200, body = { resourceType: 'Bundle', total: 0 } } = fhirHandler(req) || {};
-    res.writeHead(status, { 'Content-Type': 'application/fhir+json' });
-    res.end(JSON.stringify(body));
+    const chunks = [];
+    req.on('data', c => chunks.push(c));
+    req.on('end', () => {
+      fhirRequests.push({ method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString() });
+      const { status = 200, body = { resourceType: 'Bundle', total: 0 }, hangUp, delayMs = 0 } = fhirHandler(req) || {};
+      if (hangUp) {
+        req.socket.destroy();
+        return;
+      }
+      setTimeout(() => {
+        res.writeHead(status, { 'Content-Type': 'application/fhir+json' });
+        res.end(JSON.stringify(body));
+      }, delayMs);
+    });
   });
   await new Promise(resolve => fhirServer.listen(0, '127.0.0.1', resolve));
   fhirPort = fhirServer.address().port;
@@ -36,7 +47,14 @@ beforeAll(async () => {
   config.set('fhirServer:baseURL', `http://127.0.0.1:${fhirPort}/fhir`);
 
   const app = express();
+  app.set('trust proxy', true);
   app.use(express.json());
+  app.use((req, res, next) => {
+    if (req.headers['x-test-peer-certificate']) {
+      req.socket.getPeerCertificate = () => JSON.parse(req.headers['x-test-peer-certificate']);
+    }
+    next();
+  });
   app.use('/fhir', fhirRouter);
   appServer = app.listen(0, '127.0.0.1');
   await new Promise(resolve => appServer.on('listening', resolve));
@@ -54,9 +72,9 @@ beforeEach(() => {
   fhirHandler = () => undefined;
 });
 
-function get(urlPath) {
+function get(urlPath, headers = {}) {
   return new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port: appPort, path: urlPath, agent: false }, (res) => {
+    http.get({ host: '127.0.0.1', port: appPort, path: urlPath, agent: false, headers }, (res) => {
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => {
@@ -192,10 +210,11 @@ describe('Patient/$ihe-pix validation', () => {
     ]);
   });
 
-  test('sourceIdentifier without "|" is a 400', async () => {
-    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=abc');
+  test.each(['abc', '|123', 'http://sys|'])('sourceIdentifier %s is a 400 without a FHIR call', async (sourceIdentifier) => {
+    const res = await get(`/fhir/Patient/$ihe-pix?sourceIdentifier=${sourceIdentifier}`);
     expect(res.status).toBe(400);
     expect(res.json.issue).toHaveLength(1);
+    expect(fhirRequests).toHaveLength(0);
   });
 
   const pixPatient = (id, ...identifiers) => ({
@@ -207,8 +226,8 @@ describe('Patient/$ihe-pix validation', () => {
       resourceType: 'Bundle',
       entry: [
         pixPatient('p1', ['http://sys', '123'], ['http://emr', 'e-1']),
-        pixPatient('p2', ['http://lab', 'l-1']),
-        pixPatient('p3', ['http://nid', 'n-1']),
+        pixPatient('p2', ['http://lab', 'l-1'], ['http://sys', '456']),
+        pixPatient('p3', ['http://nid', 'n-1'], ['http://other', '123']),
         { resource: { resourceType: 'Patient', id: 'p4', meta: {} } },
         { resource: { resourceType: 'Patient', id: 'g1', meta: { tag: [{ code: config.get('codes:goldenRecord') }] } } },
       ],
@@ -217,13 +236,29 @@ describe('Patient/$ihe-pix validation', () => {
   const targetIdentifier = (system, value) => ({ name: 'targetIdentifier', valueIdentifier: { system, value } });
   const targetId = id => ({ name: 'targetId', valueReference: { reference: `Patient/${id}` } });
 
-  test('without targetSystem returns every record linked to the same golden record, with any identifiers it has', async () => {
+  const auditWrites = () => fhirRequests.filter(r => r.method === 'POST');
+  const waitFor = async (condition, timeoutMs) => {
+    const deadline = Date.now() + timeoutMs;
+    while (!condition() && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  };
+
+  // Waits for the audit write, which follows the response, so it does not land in the next test
+  afterEach(async () => {
+    if (fhirHandler === pixResults) {
+      await waitFor(() => auditWrites().length > 0, 2000);
+    }
+  });
+
+  test('without targetSystem returns every record linked to the same golden record, with any identifiers it has but the sourceIdentifier', async () => {
     fhirHandler = pixResults;
     const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    expect(res.status).toBe(200);
     expect(res.json.parameter).toEqual([
-      targetId('p1'), targetIdentifier('http://sys', '123'), targetIdentifier('http://emr', 'e-1'),
-      targetId('p2'), targetIdentifier('http://lab', 'l-1'),
-      targetId('p3'), targetIdentifier('http://nid', 'n-1'),
+      targetId('p1'), targetIdentifier('http://emr', 'e-1'),
+      targetId('p2'), targetIdentifier('http://lab', 'l-1'), targetIdentifier('http://sys', '456'),
+      targetId('p3'), targetIdentifier('http://nid', 'n-1'), targetIdentifier('http://other', '123'),
       targetId('p4'),
     ]);
   });
@@ -243,9 +278,181 @@ describe('Patient/$ihe-pix validation', () => {
     ]);
   });
 
+  test('with the sourceIdentifier system as targetSystem returns the other identifiers in it, not the sourceIdentifier', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123&targetSystem=http://sys');
+    expect(res.status).toBe(200);
+    expect(res.json.parameter).toEqual([targetId('p2'), targetIdentifier('http://sys', '456')]);
+  });
+
+  test('an identifier that matches no record is a 404 not-found OperationOutcome, and is not audited', async () => {
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|404');
+    expect(res.status).toBe(404);
+    expect(res.json).toEqual({
+      resourceType: 'OperationOutcome',
+      issue: [{ severity: 'error', code: 'not-found', diagnostics: 'sourceIdentifier Patient Identifier not found' }],
+    });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(auditWrites()).toHaveLength(0);
+  });
+
+  test('a FHIR server error is passed through, not turned into a 404, and is not audited', async () => {
+    fhirHandler = () => ({ status: 500, body: { resourceType: 'OperationOutcome', issue: [] } });
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    expect(res.status).toBe(500);
+    expect(res.json).toEqual({
+      resourceType: 'OperationOutcome',
+      issue: [{ severity: 'error', code: 'exception', diagnostics: 'Searching for the sourceIdentifier failed' }],
+    });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(auditWrites()).toHaveLength(0);
+  });
+
+  test.each(['http://sys|a=b', 'http://sys|a%26b', 'http://s=s|123'])('sourceIdentifier %s, which the search query cannot carry, is a 400 without a FHIR call', async (sourceIdentifier) => {
+    const res = await get(`/fhir/Patient/$ihe-pix?sourceIdentifier=${sourceIdentifier}`);
+    expect(res.status).toBe(400);
+    expect(res.json.issue).toEqual([
+      { severity: 'error', code: 'processing', diagnostics: "Invalid value for parameter 'sourceIdentifier', '&' and '=' are not supported" },
+    ]);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    expect(fhirRequests).toHaveLength(0);
+  });
+
+  const auditEventWritten = async () => {
+    await waitFor(() => auditWrites().length > 0, 2000);
+    expect(auditWrites()).toHaveLength(1);
+    expect(auditWrites()[0].url).toBe('/fhir/AuditEvent');
+    return JSON.parse(auditWrites()[0].body);
+  };
+
+  test('a successful query records a PIXm Query Manager AuditEvent', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123&targetSystem=http://lab',
+      { 'x-openhim-clientid': 'lab-system' });
+    expect(res.status).toBe(200);
+    const event = await auditEventWritten();
+    const crBase = config.get('systems:CRBaseURI');
+    expect(event).toEqual({
+      resourceType: 'AuditEvent',
+      type: { system: 'http://terminology.hl7.org/CodeSystem/audit-event-type', code: 'rest' },
+      subtype: [
+        { system: 'http://hl7.org/fhir/restful-interaction', code: 'search-type' },
+        { system: 'urn:ihe:event-type-code', code: 'ITI-83', display: 'Mobile Patient Identifier Cross-reference Query' },
+      ],
+      action: 'E',
+      recorded: expect.any(String),
+      outcome: '0',
+      agent: [{
+        type: { coding: [{ system: 'http://dicom.nema.org/resources/ontology/DCM', code: '110153' }] },
+        who: { identifier: { value: 'lab-system' } },
+        requestor: true,
+        network: { address: '127.0.0.1', type: '2' },
+      }, {
+        type: { coding: [{ system: 'http://dicom.nema.org/resources/ontology/DCM', code: '110152' }] },
+        who: { identifier: { value: crBase } },
+        requestor: false,
+        network: { address: '127.0.0.1', type: '1' },
+      }],
+      source: { observer: { identifier: { value: crBase } } },
+      entity: [{
+        type: { system: 'http://terminology.hl7.org/CodeSystem/audit-entity-type', code: '2' },
+        role: { system: 'http://terminology.hl7.org/CodeSystem/object-role', code: '24' },
+        query: Buffer.from('sourceIdentifier=http://sys|123&targetSystem=http://lab').toString('base64'),
+      }, {
+        type: { system: 'http://terminology.hl7.org/CodeSystem/audit-entity-type', code: '1', display: 'Person' },
+        role: { system: 'http://terminology.hl7.org/CodeSystem/object-role', code: '1', display: 'Patient' },
+        what: { identifier: { system: 'http://sys', value: '123' } },
+      }],
+    });
+    expect(Number.isNaN(Date.parse(event.recorded))).toBe(false);
+  });
+
+  test('a query from a client with no identity is audited by its network address', async () => {
+    fhirHandler = pixResults;
+    await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    const event = await auditEventWritten();
+    expect(event.agent[0].who).toEqual({ display: '127.0.0.1' });
+  });
+
+  test('on a TLS socket the client certificate CN names the client in the audit', async () => {
+    fhirHandler = pixResults;
+    await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123',
+      { 'x-test-peer-certificate': JSON.stringify({ subject: { CN: 'emr-cert' } }), 'x-openhim-clientid': 'lab-system' });
+    const event = await auditEventWritten();
+    expect(event.agent[0].who).toEqual({ identifier: { value: 'emr-cert' } });
+  });
+
+  test('a TLS connection without a client certificate is audited by its network address, not x-openhim-clientid', async () => {
+    fhirHandler = pixResults;
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123',
+      { 'x-test-peer-certificate': '{}', 'x-openhim-clientid': 'lab-system' });
+    expect(res.status).toBe(200);
+    const event = await auditEventWritten();
+    expect(event.agent[0].who).toEqual({ display: '127.0.0.1' });
+  });
+
+  test.each([
+    ['2001:db8::42', '2001:db8::42'],
+    ['::ffff:10.0.0.5', '10.0.0.5'],
+  ])('a client at %s is audited at %s', async (forwardedFor, address) => {
+    fhirHandler = pixResults;
+    await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123', { 'x-forwarded-for': forwardedFor });
+    const event = await auditEventWritten();
+    expect(event.agent[0].network).toEqual({ address, type: '2' });
+  });
+
+  test('a client that disconnects before the search answers is still audited, with its address', async () => {
+    const searched = new Promise((resolve) => {
+      fhirHandler = (req) => {
+        if (req.method === 'POST') {
+          return undefined;
+        }
+        resolve();
+        return { ...pixResults(), delayMs: 100 };
+      };
+    });
+    const client = http.get({
+      host: '127.0.0.1', port: appPort, agent: false,
+      path: '/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123',
+    });
+    client.on('error', () => {});
+    await searched;
+    client.destroy();
+    const event = await auditEventWritten();
+    expect(event.agent[0].network).toEqual({ address: '127.0.0.1', type: '2' });
+  });
+
+  test('an audit the FHIR server never answers is logged with the connection error', async () => {
+    logger.error.mockClear();
+    fhirHandler = req => (req.method === 'POST' ? { hangUp: true } : pixResults());
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    expect(res.status).toBe(200);
+    await waitFor(() => logger.error.mock.calls.length > 0, 2000);
+    expect(logger.error).toHaveBeenCalledWith('Failed to save the PIXm query audit event: socket hang up');
+  });
+
+  test('an audit the FHIR server rejects is logged, and the query still answers', async () => {
+    logger.error.mockClear();
+    fhirHandler = req => (req.method === 'POST' ? { status: 422, body: { resourceType: 'OperationOutcome' } } : pixResults());
+    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
+    expect(res.status).toBe(200);
+    await waitFor(() => logger.error.mock.calls.length > 0, 2000);
+    expect(logger.error).toHaveBeenCalledWith('Failed to save the PIXm query audit event, the FHIR server returned 422');
+  });
+
   test('a valid sourceIdentifier searches Patient with _include:recurse=Patient:link', async () => {
     await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
     expect(fhirRequests).toHaveLength(1);
     expect(fhirRequests[0].url).toBe('/fhir/Patient?identifier=http%3A%2F%2Fsys%7C123&_include%3Arecurse=Patient%3Alink');
+  });
+
+  test.each([
+    ['http://sys|nothere,999', 'http://sys|nothere\\,999'],
+    ['http://sys|a%5C,b', 'http://sys|a\\\\\\,b'],
+    ['http://s,ys|123', 'http://s\\,ys|123'],
+  ])('sourceIdentifier %s is searched for with FHIR escaping as %s, so a comma is not read as OR', async (sourceIdentifier, searched) => {
+    await get(`/fhir/Patient/$ihe-pix?sourceIdentifier=${sourceIdentifier}`);
+    expect(fhirRequests).toHaveLength(1);
+    expect(new URL(fhirRequests[0].url, 'http://x').searchParams.get('identifier')).toBe(searched);
   });
 });
