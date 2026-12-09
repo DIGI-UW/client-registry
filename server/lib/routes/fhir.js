@@ -189,6 +189,12 @@ function pixmRequest({
         "code": "processing",
         "diagnostics": "Invalid value for parameter 'sourceIdentifier', the value must include both the Patient Identity Domain (i.e., Assigning Authority) and the identifier value, separated by a '|' i.e nationalid|123."
       });
+    } else if (/[&=]/.test(sourceIdentifier)) {
+      outcome.issue.push({
+        "severity": "error",
+        "code": "processing",
+        "diagnostics": "Invalid value for parameter 'sourceIdentifier', '&' and '=' are not supported"
+      });
     }
   }
   if (outcome.issue.length > 0) {
@@ -199,7 +205,9 @@ function pixmRequest({
   const [sourceSystem, sourceValue] = sourceIdentifier.split('|');
   // Built before the search: once the client has gone, req.ip can be undefined
   const auditEvent = pixmQueryAuditEvent(req, sourceSystem, sourceValue);
-  const query = `identifier=${sourceIdentifier}&_include:recurse=Patient:link`;
+  // FHIR search escaping, so that a ',' is searched for rather than read as OR
+  const escape = text => text.replace(/\\/g, '\\\\').replace(/,/g, '\\,');
+  const query = `identifier=${escape(sourceSystem)}|${escape(sourceValue)}&_include:recurse=Patient:link`;
   fhirWrapper.getResource({
     resource: 'Patient',
     query

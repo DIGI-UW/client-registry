@@ -308,11 +308,11 @@ describe('Patient/$ihe-pix validation', () => {
     expect(auditWrites()).toHaveLength(0);
   });
 
-  test('a sourceIdentifier the search query cannot carry is a 400 OperationOutcome without a FHIR call', async () => {
-    const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|a=b');
+  test.each(['http://sys|a=b', 'http://sys|a%26b', 'http://s=s|123'])('sourceIdentifier %s, which the search query cannot carry, is a 400 without a FHIR call', async (sourceIdentifier) => {
+    const res = await get(`/fhir/Patient/$ihe-pix?sourceIdentifier=${sourceIdentifier}`);
     expect(res.status).toBe(400);
     expect(res.json.issue).toEqual([
-      { severity: 'error', code: 'exception', diagnostics: 'Searching for the sourceIdentifier failed' },
+      { severity: 'error', code: 'processing', diagnostics: "Invalid value for parameter 'sourceIdentifier', '&' and '=' are not supported" },
     ]);
     await new Promise(resolve => setTimeout(resolve, 200));
     expect(fhirRequests).toHaveLength(0);
@@ -444,5 +444,15 @@ describe('Patient/$ihe-pix validation', () => {
     await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123');
     expect(fhirRequests).toHaveLength(1);
     expect(fhirRequests[0].url).toBe('/fhir/Patient?identifier=http%3A%2F%2Fsys%7C123&_include%3Arecurse=Patient%3Alink');
+  });
+
+  test.each([
+    ['http://sys|nothere,999', 'http://sys|nothere\\,999'],
+    ['http://sys|a%5C,b', 'http://sys|a\\\\\\,b'],
+    ['http://s,ys|123', 'http://s\\,ys|123'],
+  ])('sourceIdentifier %s is searched for with FHIR escaping as %s, so a comma is not read as OR', async (sourceIdentifier, searched) => {
+    await get(`/fhir/Patient/$ihe-pix?sourceIdentifier=${sourceIdentifier}`);
+    expect(fhirRequests).toHaveLength(1);
+    expect(new URL(fhirRequests[0].url, 'http://x').searchParams.get('identifier')).toBe(searched);
   });
 });
