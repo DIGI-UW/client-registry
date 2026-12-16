@@ -25,7 +25,11 @@ let potentialMatches = [{
   "sources": ["openmrs"],
   "scores": {
     "patient11": 2
-  }
+  },
+  "matchTypes": {
+    "patient11": "potential"
+  },
+  "flagReasons": []
 }, {
   "id": "c5c94f59-3c8c-4636-b747-235fbe55f80a",
   "identifier_http://clientregistry.org/openmrs": "patient11",
@@ -43,7 +47,11 @@ let potentialMatches = [{
   "sources": ["openmrs"],
   "scores": {
     "patient10": 2
-  }
+  },
+  "matchTypes": {
+    "patient10": "potential"
+  },
+  "flagReasons": []
 }];
 
 defineFeature( feature, test => {
