@@ -382,6 +382,14 @@ describe('Patient/$ihe-pix validation', () => {
     expect(event.agent[0].who).toEqual({ identifier: { value: 'emr-cert' } });
   });
 
+  test('a client certificate with several CNs is audited by its first CN', async () => {
+    fhirHandler = pixResults;
+    await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123',
+      { 'x-test-peer-certificate': JSON.stringify({ subject: { CN: ['emr-a', 'emr-b'] } }) });
+    const event = await auditEventWritten();
+    expect(event.agent[0].who).toEqual({ identifier: { value: 'emr-a' } });
+  });
+
   test('a TLS connection without a client certificate is audited by its network address, not x-openhim-clientid', async () => {
     fhirHandler = pixResults;
     const res = await get('/fhir/Patient/$ihe-pix?sourceIdentifier=http://sys|123',

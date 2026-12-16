@@ -277,7 +277,8 @@ function pixmQueryAuditEvent(req, sourceSystem, sourceValue) {
   let clientID;
   if (req.connection && typeof req.connection.getPeerCertificate === 'function') {
     const cert = req.connection.getPeerCertificate();
-    clientID = cert && cert.subject && cert.subject.CN;
+    const cn = cert && cert.subject && cert.subject.CN;
+    clientID = Array.isArray(cn) ? cn[0] : cn;
   } else {
     clientID = req.headers['x-openhim-clientid'];
   }
