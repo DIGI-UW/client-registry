@@ -268,6 +268,8 @@ router.post('/resolve-match-issue', async(req, res) => {
           matchingTool = esMatching;
         }
         let errorOccured = false;
+        // The auto matches page removes only the auto match flag, and the review page the potential and conflict flags
+        const removingReviewFlags = removeFlag && flagType !== 'autoMatches';
         async.each(resolves, (resolvePatient, nxtRes) => {
           //if no any modification made then skip checking
           //for now lets do this check for resources that we are not resolving from, will need to change this in the future
@@ -320,7 +322,7 @@ router.post('/resolve-match-issue', async(req, res) => {
                 needsResolving = false;
               }
               //if a connflict comes from patient selected for resolving and user decided to remove the flag then dont add this to conflicts
-              if(entry.resource.id === resolvingFrom && removeFlag) {
+              if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }
               return needsResolving;
@@ -337,7 +339,7 @@ router.post('/resolve-match-issue', async(req, res) => {
                 needsResolving = false;
               }
               //if a potential match comes from patient selected for resolving and user decided to remove the flag then dont add this to potential matches
-              if(entry.resource.id === resolvingFrom && removeFlag) {
+              if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }
               return needsResolving;
@@ -346,7 +348,7 @@ router.post('/resolve-match-issue', async(req, res) => {
 
             async.parallel({
               autoMatches: async () => {
-                if(flagType === 'autoMatches' && removeFlag) {
+                if(flagType === 'autoMatches' && removeFlag && resolvePatient.id === resolvingFrom) {
                   if(resolvePatientResource.resource.meta && resolvePatientResource.resource.meta.tag) {
                     for(let tagIndex in resolvePatientResource.resource.meta.tag) {
                       let tag = resolvePatientResource.resource.meta.tag[tagIndex];
