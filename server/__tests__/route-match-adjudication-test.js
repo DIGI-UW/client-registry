@@ -419,7 +419,6 @@ describe('resolve-match-issue removing a flag', () => {
   });
 
   describe('while moving another record', () => {
-    // P stays on G1 and Q moves from G2 to G3; each is the other's only potential match
     const moved = (qTags) => {
       mockStore.P = patient('P', 'G1');
       mockStore.P.meta = { tag: [{ ...AUTO }, { ...POTENTIAL }] };
