@@ -15,6 +15,10 @@ env:
   REGISTRY: docker.io
   IMAGE_NAME: itechuw/opencr
 
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build-and-push-opencr-image:
     name: Publish OpenCR image
