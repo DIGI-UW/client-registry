@@ -1,23 +1,51 @@
 name: Docs
 
+# Publishes the docs to gh-pages with mike, one folder per version. Pushes to main publish "dev"; each stable release
+# publishes its major version ("4" for 4.0.6), and the newest major carries the "latest" alias the site defaults to.
+# Run by hand with a tag to publish an older release's docs; leave the tag blank to republish "dev".
+
 on:
   push:
     branches:
-      - master
       - main
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose docs to publish, e.g. 4.0.6. Leave blank to publish main as dev"
+        required: false
+        type: string
+
+# Every run commits to gh-pages, so runs must not overlap
+concurrency:
+  group: docs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   deploy:
     name: Deploy docs to GitHub Pages
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          # Tags to find each release's major version, gh-pages for mike, history for the pages' revision dates
+          fetch-depth: 0
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: 3.x
-      - run: pip install mkdocs-material
-      - run: pip install mkdocs-pdf-export-plugin
-      - run: pip install mkdocs-git-revision-date-localized-plugin
-      - run: pip install mknotebooks
-      - run: mkdocs gh-deploy --force
+      - run: pip install -r requirements.txt
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Publish dev
+        if: env.TAG == ''
+        run: mike deploy --push dev
+      - name: Publish release
+        if: env.TAG != ''
+        run: .github/scripts/deploy-docs-release.sh --push "$TAG"
