@@ -268,7 +268,7 @@ router.post('/resolve-match-issue', async(req, res) => {
           matchingTool = esMatching;
         }
         let errorOccured = false;
-        // The auto matches page removes only the auto match flag, and the review page the potential and conflict flags
+        // Removing the auto match flag must leave resolvingFrom in other records' potential and conflict matches
         const removingReviewFlags = removeFlag && flagType !== 'autoMatches';
         async.each(resolves, (resolvePatient, nxtRes) => {
           //if no any modification made then skip checking
