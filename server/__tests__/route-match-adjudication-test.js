@@ -69,20 +69,17 @@ jest.mock('../lib/fhir', () => () => ({
   },
 }));
 const mockMatches = { auto: () => [], potential: [], conflicts: [], esMatches: [], error: false };
+// each kind of match is a list, or a function of performMatch's arguments for matches that differ per record
+const mockEntries = (matches, args) => (typeof matches === 'function' ? matches(args) : matches)
+  .map((resource) => ({ resource: mockClone(resource) }));
 jest.mock('../lib/esMatching', () => ({
   performMatch(args, callback) {
     callback({
       error: mockMatches.error,
       ESMatches: mockMatches.esMatches,
-      FHIRAutoMatched: { entry: mockMatches.auto(args).map((resource) => ({ resource: mockClone(resource) })) },
-      FHIRPotentialMatches: {
-        entry: (typeof mockMatches.potential === 'function' ? mockMatches.potential(args) : mockMatches.potential)
-          .map((resource) => ({ resource: mockClone(resource) })),
-      },
-      FHIRConflictsMatches: {
-        entry: (typeof mockMatches.conflicts === 'function' ? mockMatches.conflicts(args) : mockMatches.conflicts)
-          .map((resource) => ({ resource: mockClone(resource) })),
-      },
+      FHIRAutoMatched: { entry: mockEntries(mockMatches.auto, args) },
+      FHIRPotentialMatches: { entry: mockEntries(mockMatches.potential, args) },
+      FHIRConflictsMatches: { entry: mockEntries(mockMatches.conflicts, args) },
     });
   },
 }));
@@ -408,7 +405,7 @@ describe('resolve-match-issue removing a flag', () => {
     await new Promise((done) => setTimeout(done, 100));
     return res;
   };
-  const codes = () => mockStore.A.meta.tag.map((tag) => tag.code).sort();
+  const codes = (id = 'A') => mockStore[id].meta.tag.map((tag) => tag.code).sort();
 
   test('from the auto matches page removes only the auto match flag', async () => {
     flagged();
@@ -434,38 +431,33 @@ describe('resolve-match-issue removing a flag', () => {
       mockStore.G3 = golden('G3', []);
       mockMatches.potential = ({ sourceResource }) => [mockStore[sourceResource.id === 'P' ? 'Q' : 'P']];
     };
-    const resolveMoving = async (removeFlag, flagType) => {
-      const res = await resolve({
-        resolvingFrom: 'P', removeFlag, flagType,
-        resolves: [{ id: 'P', uid: 'G1', ouid: 'G1' }, { id: 'Q', uid: 'G3', ouid: 'G2' }],
-      });
-      await new Promise((done) => setTimeout(done, 100));
-      return res;
-    };
-    const tagsOf = (id) => [...new Set(mockStore[id].meta.tag.map((tag) => tag.code))].sort();
+    const resolveMoving = (remove, flagType) => resolve({
+      resolvingFrom: 'P', removeFlag: remove, flagType,
+      resolves: [{ id: 'P', uid: 'G1', ouid: 'G1' }, { id: 'Q', uid: 'G3', ouid: 'G2' }],
+    });
 
     test.each([
       ['a potential match flag', [POTENTIAL]],
       ['auto and potential match flags', [AUTO, POTENTIAL]],
-    ])('removing the auto match flag keeps the flags of a moved record with %s', async (label, qTags) => {
+    ])('removing the auto match flag leaves a moved record with %s flagged as a potential match', async (label, qTags) => {
       moved(qTags);
       expect((await resolveMoving(true, 'autoMatches')).statusCode).toBe(200);
-      expect(tagsOf('Q')).toEqual(['autoMatches', 'potentialMatches']);
-      expect(tagsOf('P')).toEqual(['humanAdjudication', 'potentialMatches']);
+      expect(codes('Q')).toEqual(['autoMatches', 'potentialMatches']);
+      expect(codes('P')).toEqual(['humanAdjudication', 'potentialMatches']);
     });
 
-    test('removing the auto match flag keeps the conflict flag of a moved record that conflicts with it', async () => {
+    test('removing the auto match flag leaves a moved record that conflicts with it flagged as a conflict', async () => {
       moved([CONFLICT]);
       mockMatches.potential = [];
       mockMatches.conflicts = ({ sourceResource }) => (sourceResource.id === 'Q' ? [mockStore.P] : []);
       expect((await resolveMoving(true, 'autoMatches')).statusCode).toBe(200);
-      expect(tagsOf('Q')).toContain('conflictMatches');
+      expect(codes('Q')).toEqual(['autoMatches', 'conflictMatches']);
     });
 
-    test('leaving the auto match flag keeps the same flags on the moved record', async () => {
+    test('leaving the auto match flag gives the moved record the same flags as removing it', async () => {
       moved([POTENTIAL]);
       expect((await resolveMoving(false, 'autoMatches')).statusCode).toBe(200);
-      expect(tagsOf('Q')).toEqual(['autoMatches', 'potentialMatches']);
+      expect(codes('Q')).toEqual(['autoMatches', 'potentialMatches']);
     });
 
     test.each([
@@ -476,7 +468,7 @@ describe('resolve-match-issue removing a flag', () => {
       mockMatches.potential = ({ sourceResource }) => (tag === POTENTIAL && sourceResource.id === 'Q' ? [mockStore.P] : []);
       mockMatches.conflicts = ({ sourceResource }) => (tag === CONFLICT && sourceResource.id === 'Q' ? [mockStore.P] : []);
       expect((await resolveMoving(true, flagType)).statusCode).toBe(200);
-      expect(tagsOf('Q')).not.toContain(tag.code);
+      expect(codes('Q')).toEqual(['autoMatches', 'humanAdjudication']);
     });
   });
 });
