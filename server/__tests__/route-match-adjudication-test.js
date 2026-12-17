@@ -69,7 +69,6 @@ jest.mock('../lib/fhir', () => () => ({
   },
 }));
 const mockMatches = { auto: () => [], potential: [], conflicts: [], esMatches: [], error: false };
-// each kind of match is a list, or a function of performMatch's arguments for matches that differ per record
 const mockEntries = (matches, args) => (typeof matches === 'function' ? matches(args) : matches)
   .map((resource) => ({ resource: mockClone(resource) }));
 jest.mock('../lib/esMatching', () => ({
