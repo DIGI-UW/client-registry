@@ -268,7 +268,7 @@ router.post('/resolve-match-issue', async(req, res) => {
           matchingTool = esMatching;
         }
         let errorOccured = false;
-        // Removing the auto match flag must leave resolvingFrom in other records' potential and conflict matches
+        // Removing the auto match flag keeps resolvingFrom in others' potential and conflict matches
         const removingReviewFlags = removeFlag && flagType !== 'autoMatches';
         async.each(resolves, (resolvePatient, nxtRes) => {
           //if no any modification made then skip checking
@@ -321,7 +321,6 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(finalGoldenId === link) {
                 needsResolving = false;
               }
-              //if a connflict comes from patient selected for resolving and user decided to remove the review flags then dont add this to conflicts
               if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }
@@ -338,7 +337,6 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(finalGoldenId === link) {
                 needsResolving = false;
               }
-              //if a potential match comes from patient selected for resolving and user decided to remove the review flags then dont add this to potential matches
               if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }
