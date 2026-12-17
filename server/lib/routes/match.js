@@ -321,7 +321,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(finalGoldenId === link) {
                 needsResolving = false;
               }
-              //if a connflict comes from patient selected for resolving and user decided to remove the flag then dont add this to conflicts
+              //if a connflict comes from patient selected for resolving and user decided to remove the review flags then dont add this to conflicts
               if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }
@@ -338,7 +338,7 @@ router.post('/resolve-match-issue', async(req, res) => {
               if(finalGoldenId === link) {
                 needsResolving = false;
               }
-              //if a potential match comes from patient selected for resolving and user decided to remove the flag then dont add this to potential matches
+              //if a potential match comes from patient selected for resolving and user decided to remove the review flags then dont add this to potential matches
               if(entry.resource.id === resolvingFrom && removingReviewFlags) {
                 needsResolving = false;
               }

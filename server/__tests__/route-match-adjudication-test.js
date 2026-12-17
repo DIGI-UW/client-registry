@@ -468,10 +468,15 @@ describe('resolve-match-issue removing a flag', () => {
       expect(tagsOf('Q')).toEqual(['autoMatches', 'potentialMatches']);
     });
 
-    test('removing the potential match flag also resolves it on a moved record whose only match it was', async () => {
-      moved([POTENTIAL]);
-      expect((await resolveMoving(true, 'potentialMatches')).statusCode).toBe(200);
-      expect(tagsOf('Q')).not.toContain('potentialMatches');
+    test.each([
+      ['conflictMatches', 'potential match', POTENTIAL],
+      ['potentialMatches', 'conflict', CONFLICT],
+    ])('removing the %s flag resolves the %s flag of a moved record whose only match it was', async (flagType, label, tag) => {
+      moved([tag]);
+      mockMatches.potential = ({ sourceResource }) => (tag === POTENTIAL && sourceResource.id === 'Q' ? [mockStore.P] : []);
+      mockMatches.conflicts = ({ sourceResource }) => (tag === CONFLICT && sourceResource.id === 'Q' ? [mockStore.P] : []);
+      expect((await resolveMoving(true, flagType)).statusCode).toBe(200);
+      expect(tagsOf('Q')).not.toContain(tag.code);
     });
   });
 });
