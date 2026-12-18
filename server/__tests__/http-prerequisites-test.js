@@ -209,6 +209,14 @@ test.each([
   expect(fhirRequests()).toEqual([]);
 });
 
+test('an init against another FHIR server, as after a mediator config change, reads the marker there', async () => {
+  expect(await init()).toBe(false);
+  srv.requests.length = 0;
+  config.set('fhirServer:baseURL', `${srv.base}/fhir2`);
+  await init();
+  expect(srv.requests.filter(r => r.method === 'GET').map(r => r.path)).toContain('/fhir2/Basic/opencr-installed');
+});
+
 test('a 3xx resource upload counts as success', async () => {
   srv.reply = req => (isResourceUpload(req) ? { status: 304, body: '' } : defaultReply(req));
   expect(await init()).toBe(false);
