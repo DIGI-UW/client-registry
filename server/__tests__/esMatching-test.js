@@ -65,9 +65,9 @@ const golden = (id, memberId) => ({
   link: [{ other: { reference: `Patient/${memberId}` }, type: 'seealso' }],
 });
 
-/** Stubs the Elasticsearch response for one decision rule with the given [id, score] hits. */
-function setRuleHits(rule, hits) {
-  axios.__setFhirResults(ES_SEARCH_URL, buildQuery(SOURCE, rule), {
+/** Stubs the Elasticsearch response, keyed by the query buildQuery makes for source, with the given [id, score] hits. */
+function setRuleHits(rule, hits, source = SOURCE) {
+  axios.__setFhirResults(ES_SEARCH_URL, buildQuery(source, rule), {
     hits: {
       total: { value: hits.length },
       hits: hits.map(([id, score]) => ({ _id: id, _score: score })),
@@ -170,6 +170,29 @@ describe('performMatch across multiple decision rules', () => {
     expect(ids(result.FHIRAutoMatched)).toEqual([]);
     expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
     expect(ids(result.matchedGoldenRecords)).toEqual([]);
+  });
+});
+
+describe('performMatch with a blocking field the patient has no value for', () => {
+  const NO_GENDER = { ...SOURCE, gender: undefined };
+  const blocked = (onNull) => ({ ...RULES[0], filters: { gender: { fhirpath: 'gender', espath: 'gender', onNull } } });
+
+  test('skipRule reports nothing from that rule and still runs the next one', async () => {
+    config.set('rules', [blocked('skipRule'), RULES[1]]);
+    // Stubbed so this test fails if skipRule is ignored
+    setRuleHits(blocked('match'), [['empty-gender', 2]], NO_GENDER);
+    setRuleHits(RULES[1], [['potential-a', 4]], NO_GENDER);
+    setFhirSearch('_id=empty-gender&_include=Patient:link', [match(patient('empty-gender', 'golden-e')), include(golden('golden-e', 'empty-gender'))]);
+    setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
+
+    const result = await new Promise((resolve) => {
+      performMatch({ sourceResource: NO_GENDER, ignoreList: [NO_GENDER.id], currentGoldenLink: '' }, resolve);
+    });
+
+    expect(result.error).toBe(false);
+    expect(ids(result.FHIRAutoMatched)).toEqual([]);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
+    expect(result.ESMatches.map(({ rule }) => rule)).toEqual([RULES[1]]);
   });
 });
 
