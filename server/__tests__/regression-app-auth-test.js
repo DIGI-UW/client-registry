@@ -411,7 +411,7 @@ describe('POST /ocrux/updateConfig', () => {
   const configFile = path.join(__dirname, '..', 'config', `config_${NODE_ENV}.json`);
   const original = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'config_test.json'), 'utf8'));
   fs.writeFileSync(configFile, JSON.stringify(original, null, 2));
-  // The route requires the config file after start-up, so it shares this copy, which mediator mode reloads from
+  // The same require-cached object the route updates and mediator mode reloads from
   const appConfigFile = require(configFile);
   afterAll(() => fs.unlinkSync(configFile));
   useFreshApp(NODE_ENV);
@@ -440,6 +440,15 @@ describe('POST /ocrux/updateConfig', () => {
     expect(written.auth).toEqual({ ...original.auth, tokenDuration: 60 });
     expect(fs.readFileSync(configFile, 'utf8')).toBe(JSON.stringify(written, null, 2));
     expect(appConfigFile.auth.tokenDuration).toBe(60);
+  });
+
+  test('a key whose section is not in the config file answers 500 and changes nothing', async () => {
+    const before = fs.readFileSync(configFile, 'utf8');
+    const running = appConfig.get('auth:tokenDuration');
+    const res = await post([{ 'auth:tokenDuration': 9 }, { 'nosuch:key': 1 }]);
+    expect(res.status).toBe(500);
+    expect(appConfig.get('auth:tokenDuration')).toBe(running);
+    expect(fs.readFileSync(configFile, 'utf8')).toBe(before);
   });
 
   test('a config file that cannot be written answers 500 and changes nothing, now or on a later save', async () => {

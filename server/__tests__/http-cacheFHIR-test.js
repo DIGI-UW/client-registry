@@ -164,7 +164,7 @@ test('with a valid lastSync: reads Patient/_history since lastSync and records t
   expect(srv.requests.some(r => r.method === 'GET' && r.path === '/es/patients/_mapping')).toBe(false);
 });
 
-test('a failed write of the sync time is logged and the sync still succeeds', async () => {
+test('a failed write of the sync time still completes the sync', async () => {
   srv.reply = (req) => {
     if (req.path === '/fhir/Patient/_history') return { body: historyBundle([{ resource: patient('p1', ['A']) }]) };
     if (req.method === 'PUT' && req.path === '/es/patients/_mapping' && req.body._meta) return { status: 500, body: {} };
@@ -265,6 +265,8 @@ describe('without a valid lastSync', () => {
     if (req.path === '/fhir/Patient' && req.url.includes('page=2')) return { body: searchBundle(['p2']) };
     if (req.path === '/fhir/Patient') return { body: searchBundle(['p1'], `${srv.base}/fhir/Patient?page=2`) };
     if (req.path === '/es/patients/_search') return { body: esIds(['p1', 'p2', 'gone', 'recent']) };
+    // A real mapping with no sync time recorded
+    if (req.method === 'GET' && req.path === '/es/patients/_mapping') return { body: { patients: { mappings: { properties: {} } } } };
     if (req.path === '/es/_search/scroll' && req.method === 'POST') return { body: esIds([]) };
     if (req.path.startsWith('/fhir/Patient/')) {
       const id = req.path.split('/').pop();
@@ -284,12 +286,13 @@ describe('without a valid lastSync', () => {
     expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1', 'POST /es/patients/_doc/p2']);
   });
 
-  test('rebuilds from a search when the sync time cannot be read from the index', async () => {
-    const reply = fullSyncReply();
+  test('stops with true, reading and removing nothing, when the sync time cannot be read from the index', async () => {
+    const reply = fullSyncReply({ fhirStatus: { gone: 410 } });
     srv.reply = req => (req.method === 'GET' && req.path === '/es/patients/_mapping' ? { status: 500, body: {} } : reply(req));
-    expect(await sync({})).toEqual([]);
-    expect(srv.requests.find(r => r.path.startsWith('/fhir/Patient')).url).toBe('/fhir/Patient?_count=200');
-    expect(syncTimeWrites()).toHaveLength(1);
+    expect(await sync({})).toEqual([true]);
+    expect(srv.requests.filter(r => r.path.startsWith('/fhir/Patient'))).toEqual([]);
+    expect(docRequests()).toEqual([]);
+    expect(syncTimeWrites()).toEqual([]);
   });
 
   test('rebuilds from a search when the index has no sync time recorded', async () => {

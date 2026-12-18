@@ -127,6 +127,12 @@ test('a deleted install marker loads the resources again', async () => {
   expect(markerRequests()).toEqual(['GET', 'PUT']);
 });
 
+test('a 409 for the install marker, written by another instance at the same moment, is not an error', async () => {
+  srv.reply = req => (req.method === 'PUT' && req.path === MARKER ? { status: 409, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
+  expect(await init()).toBe(false);
+  expect(markerRequests()).toEqual(['GET', 'PUT']);
+});
+
 test('a failed write of the install marker reports an error', async () => {
   srv.reply = req => (req.method === 'PUT' && req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
   expect(await init()).toBe(true);

@@ -142,22 +142,18 @@ function appRoutes() {
     let configData;
     try {
       configData = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+      changes.forEach(([path, value]) => setNestedKey(configData, path.split(":"), value));
+      // Synchronous, so a concurrent request cannot read the file between this read and write
+      fs.writeFileSync(configFile, JSON.stringify(configData, 0, 2));
     } catch (err) {
       logger.error(err);
       return res.status(500).send(err);
     }
-    changes.forEach(([path, value]) => setNestedKey(configData, path.split(":"), value));
-    fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
-      if (err) {
-        logger.error(err);
-        return res.status(500).send(err);
-      }
-      changes.forEach(([path, value]) => config.set(path, value));
-      // mediator mode reloads the config from the require-cached copy of the file
-      Object.assign(require(configFile), configData);
-      logger.info('Done updating config file');
-      return res.status(200).send();
-    });
+    changes.forEach(([path, value]) => config.set(path, value));
+    // mediator mode reloads the config from the require-cached copy of the file
+    Object.assign(require(configFile), configData);
+    logger.info('Done updating config file');
+    return res.status(200).send();
 
     function setNestedKey (obj, path, value) {
       if (path.length === 1) {

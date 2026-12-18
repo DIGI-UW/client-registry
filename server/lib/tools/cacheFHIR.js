@@ -534,18 +534,15 @@ const esAuth = () => ({
 });
 
 /**
- * Reads the time of the last sync into `index` from the index's mapping metadata, calling back with
- * it, or with undefined when none is recorded or it cannot be read.
+ * Reads the time of the last sync into `index` from the index's mapping metadata, calling back with an
+ * error when the mapping cannot be read, else with the time, or undefined when none is recorded.
  */
 const readSyncTime = (index, callback) => {
   const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
   axios.get(url, { auth: esAuth() }).then(response => {
     const mapping = Object.values(response.data || {})[0];
-    return callback(mapping?.mappings?._meta?.opencr?.lastFHIR2ESSync);
-  }).catch(err => {
-    logger.error(`Could not read the last sync time of index ${index}, so the index is rebuilt: ${err.message}`);
-    return callback();
-  });
+    return callback(null, mapping?.mappings?._meta?.opencr?.lastFHIR2ESSync);
+  }).catch(err => callback(err));
 };
 
 /**
@@ -562,8 +559,8 @@ const writeSyncTime = (index, time, callback) => {
 };
 
 /**
- * Syncs FHIR to the Elasticsearch report index. Without `lastSync` the time is read from the index, where
- * each successful sync without `patientsBundle` records it.
+ * Syncs FHIR to the Elasticsearch report index. Without `lastSync` or `patientsBundle` the time is read
+ * from the index, where each successful sync without `patientsBundle` records it.
  */
 const fhir2ES = ({
   lastSync,
@@ -636,12 +633,17 @@ const fhir2ES = ({
             );
             return callback(true);
           }
-          const readSince = hasPatientsBundle || lastSync !== undefined ? next => next(lastSync) : next => readSyncTime(reportDetails.name, next);
-          readSince(since => getImmediateLinks(orderedResources, links, () => {
+          const readSince = hasPatientsBundle || lastSync !== undefined ? next => next(null, lastSync) : next => readSyncTime(reportDetails.name, next);
+          // A rebuild here would prune documents on a read from a failing Elasticsearch
+          const stopSync = err => {
+            logger.error(`Not syncing to Elasticsearch, as the last sync time of index ${reportDetails.name} could not be read: ${err.message}`);
+            return callback(true);
+          };
+          readSince((err, since) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
             // since must be an ISO 8601 date (optionally with time and offset) in extended format, as it is
             // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource
             // is read by search and documents for resources that no longer exist are removed.
-            const validLastSync = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
+            const validSince = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
               let resourceData = [];
@@ -649,7 +651,7 @@ const fhir2ES = ({
                 if (hasPatientsBundle) {
                   resourceData = resourceData.concat(patientsBundle.entry);
                   resolve();
-                } else if (!validLastSync) {
+                } else if (!validSince) {
                   // A search returns current versions only, and never deleted resources.
                   fhirWrapper.getResource({
                     resource: orderedResource.resource,
@@ -813,7 +815,7 @@ const fhir2ES = ({
                 }, () => {
                   logger.info('Done Writting resource data for resource ' + orderedResource.name + ' into elastic search');
                   // Only a full read of the report's own resource can tell which of its documents are stale.
-                  if (validLastSync || hasPatientsBundle || orderedResource !== reportDetails) {
+                  if (validSince || hasPatientsBundle || orderedResource !== reportDetails) {
                     return nxtResource();
                   }
                   const seenIds = new Set(resourceData.filter(entry => entry.resource).map(entry => entry.resource.id));

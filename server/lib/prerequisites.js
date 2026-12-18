@@ -141,6 +141,10 @@ const isInstalled = () => new Promise((resolve, reject) => {
 
 const saveInstallMarker = (callback) => {
   request.put(installMarkerRequest(INSTALL_MARKER), (err, res, body) => {
+    // A 409 is another instance creating the marker at the same moment
+    if (!err && res.statusCode === 409) {
+      return callback(false);
+    }
     if (err || res.statusCode < 200 || res.statusCode > 299) {
       logger.error(`Could not record that the default resources were loaded: ${err ? err.message : JSON.stringify(body)}`);
       return callback(true);
@@ -155,7 +159,7 @@ const loadResources = async (callback) => {
   try {
     installed = await isInstalled();
   } catch (err) {
-    logger.error(`Not loading the default resources, since whether they were loaded could not be read: ${err.message}`);
+    logger.error(`Could not read Basic/${INSTALL_MARKER.id} from FHIR, so the default resources were not loaded: ${err.message}`);
     return callback(true);
   }
   if (installed) {
