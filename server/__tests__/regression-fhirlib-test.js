@@ -210,7 +210,7 @@ describe('esMatching.buildQuery', () => {
     const EMPTY_GENDER = { ...BARE, gender: '' };
 
     test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('ignore leaves the filter out when the patient has %s value', (label, patient) => {
-      expect(filters(buildQuery(patient, blockingOnNull('ignore')))).toEqual([]);
+      expect(filters(buildQuery(patient, blockingOnNull('ignore')))).toEqual([{ match_all: {} }]);
     });
 
     test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('skipRule gives no query when the patient has %s value', (label, patient) => {

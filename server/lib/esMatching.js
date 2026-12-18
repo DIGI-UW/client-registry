@@ -206,6 +206,10 @@ const buildQuery = (sourceResource, decisionRule) => {
         });
       }
     }
+    // An empty filter list scores like match_all, adding 1 to every score
+    if (esquery.query.function_score.query.bool.filter.length === 0) {
+      esquery.query.function_score.query.bool.filter.push({ match_all: {} });
+    }
   }
   return esquery;
 };
