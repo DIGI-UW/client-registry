@@ -535,13 +535,15 @@ const esAuth = () => ({
 
 /**
  * Reads the time of the last sync into `index` from the index's mapping metadata, calling back with an
- * error when the mapping cannot be read, else with the time, or undefined when none is recorded.
+ * error when the mapping cannot be read, else with the time, or undefined when none is recorded, and the
+ * index's whole `_meta`.
  */
 const readSyncTime = (index, callback) => {
   const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
   axios.get(url, { auth: esAuth() }).then(response => {
     const mapping = Object.values(response.data || {})[0];
-    return callback(null, mapping?.mappings?._meta?.opencr?.lastFHIR2ESSync);
+    const meta = mapping?.mappings?._meta;
+    return callback(null, meta?.opencr?.lastFHIR2ESSync, meta);
   }).catch(err => callback(err));
 };
 
@@ -550,9 +552,10 @@ const readSyncTime = (index, callback) => {
  * the index and the next sync then rebuilds it. A failed write is logged and the next sync reads from the
  * previous time again.
  */
-const writeSyncTime = (index, time, callback) => {
+const writeSyncTime = (index, time, meta, callback) => {
   const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
-  axios.put(url, { _meta: { opencr: { lastFHIR2ESSync: time } } }, { auth: esAuth() }).then(() => callback()).catch(err => {
+  // Elasticsearch replaces the whole _meta, so dropping `meta` erases keys others keep on the index
+  axios.put(url, { _meta: { ...meta, opencr: { lastFHIR2ESSync: time } } }, { auth: esAuth() }).then(() => callback()).catch(err => {
     logger.warn(`Could not record the sync time on index ${index}, so the next sync reads these changes again: ${err.message}`);
     return callback();
   });
@@ -639,7 +642,7 @@ const fhir2ES = ({
             logger.error(`Not syncing to Elasticsearch, as the last sync time of index ${reportDetails.name} could not be read: ${err.message}`);
             return callback(true);
           };
-          readSince((err, since) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
+          readSince((err, since, indexMeta) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
             // FHIR takes since as _since unchanged, so an invalid one must fall to the full rebuild
             const validSince = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
@@ -835,7 +838,7 @@ const fhir2ES = ({
               } else if (readFailed) {
                 return callback(true);
               } else {
-                writeSyncTime(reportDetails.name, newLastSyncTime, () => callback());
+                writeSyncTime(reportDetails.name, newLastSyncTime, indexMeta, () => callback());
               }
             });
           }));

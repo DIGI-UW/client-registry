@@ -174,10 +174,10 @@ test('a failed write of the sync time still completes the sync', async () => {
   expect(syncTimeWrites()).toHaveLength(1);
 });
 
-test('without lastSync: reads the sync time from the index, reads _history since it, and records the new time there', async () => {
+test('without lastSync: reads the sync time from the index, reads _history since it, and records the new time there beside the other _meta keys', async () => {
   srv.reply = (req) => {
     if (req.method === 'GET' && req.path === '/es/patients/_mapping') {
-      return { body: { patients: { mappings: { _meta: { opencr: { lastFHIR2ESSync: '2021-03-04T05:06:07' } } } } } };
+      return { body: { patients: { mappings: { _meta: { owner: 'ops', opencr: { lastFHIR2ESSync: '2021-03-04T05:06:07' } } } } } };
     }
     if (req.path === '/fhir/Patient/_history') return { body: historyBundle([{ resource: patient('p1', ['A']) }]) };
     return defaultReply(req);
@@ -190,7 +190,7 @@ test('without lastSync: reads the sync time from the index, reads _history since
   expect(summary(srv.requests.find(r => r.path === '/fhir/Patient/_history'))).toBe('GET /fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07');
   expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p1']);
   const [write] = syncTimeWrites();
-  expect(write.body).toEqual({ _meta: { opencr: { lastFHIR2ESSync: expect.stringMatching(SYNC_TIME) } } });
+  expect(write.body).toEqual({ _meta: { owner: 'ops', opencr: { lastFHIR2ESSync: expect.stringMatching(SYNC_TIME) } } });
   expect(write.body._meta.opencr.lastFHIR2ESSync).not.toBe('2021-03-04T05:06:07');
   expect(write.headers.authorization).toBe(basic('esuser', 'espass'));
 });
