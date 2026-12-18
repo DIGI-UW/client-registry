@@ -38,8 +38,6 @@ const ORIGINAL_ENV = { ...process.env };
 let port;
 let requestMock;
 let appConfig;
-/** The app's require-cached copy of its config file, which mediator mode reloads the config from. */
-let appConfigFile;
 let loggerMock;
 let servers = [];
 
@@ -75,7 +73,6 @@ function startApp(nodeEnv = 'test') {
     app = require('../lib/app');
     requestMock = require('../lib/modules/httpRequest');
     appConfig = require('../lib/config');
-    appConfigFile = require(`../config/config_${nodeEnv}.json`);
     loggerMock = require('../lib/winston');
   });
   spy.mockRestore();
@@ -414,6 +411,8 @@ describe('POST /ocrux/updateConfig', () => {
   const configFile = path.join(__dirname, '..', 'config', `config_${NODE_ENV}.json`);
   const original = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'config_test.json'), 'utf8'));
   fs.writeFileSync(configFile, JSON.stringify(original, null, 2));
+  // The route requires the config file after start-up, so it shares this copy, which mediator mode reloads from
+  const appConfigFile = require(configFile);
   afterAll(() => fs.unlinkSync(configFile));
   useFreshApp(NODE_ENV);
 
