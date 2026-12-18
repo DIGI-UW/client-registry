@@ -38,6 +38,8 @@ const ORIGINAL_ENV = { ...process.env };
 let port;
 let requestMock;
 let appConfig;
+/** The app's require-cached copy of its config file, which mediator mode reloads the config from. */
+let appConfigFile;
 let loggerMock;
 let servers = [];
 
@@ -73,6 +75,7 @@ function startApp(nodeEnv = 'test') {
     app = require('../lib/app');
     requestMock = require('../lib/modules/httpRequest');
     appConfig = require('../lib/config');
+    appConfigFile = require(`../config/config_${nodeEnv}.json`);
     loggerMock = require('../lib/winston');
   });
   spy.mockRestore();
@@ -437,8 +440,7 @@ describe('POST /ocrux/updateConfig', () => {
     expect(written.app).toEqual({ ...original.app, installed: true });
     expect(written.auth).toEqual({ ...original.auth, tokenDuration: 60 });
     expect(fs.readFileSync(configFile, 'utf8')).toBe(JSON.stringify(written, null, 2));
-    // mediator mode reloads the config from the require-cached object, so a saved change must be there too
-    expect(require(configFile).auth.tokenDuration).toBe(60);
+    expect(appConfigFile.auth.tokenDuration).toBe(60);
   });
 
   test('a config file that cannot be written answers 500 and changes nothing, now or on a later save', async () => {
@@ -454,7 +456,7 @@ describe('POST /ocrux/updateConfig', () => {
     expect(res.status).toBe(500);
     expect(appConfig.get('auth:tokenDuration')).toBe(running);
     expect(fs.readFileSync(configFile, 'utf8')).toBe(before);
-    expect(require(configFile).auth.tokenDuration).toBe(JSON.parse(before).auth.tokenDuration);
+    expect(appConfigFile.auth.tokenDuration).toBe(JSON.parse(before).auth.tokenDuration);
 
     expect((await post([{ 'app:port': 4321 }])).status).toBe(200);
     const written = JSON.parse(fs.readFileSync(configFile, 'utf8'));
