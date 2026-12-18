@@ -34,6 +34,13 @@ const refreshIndex = (callback) => {
   });
 };
 
+/** What a decision rule's blocking field (a `filters` entry) does, by its `onNull`, when the patient has no value for it. */
+const ON_NULL_ACTIONS = Object.freeze({
+  MATCH: 'match',
+  IGNORE: 'ignore',
+  SKIP_RULE: 'skipRule',
+});
+
 const buildQuery = (sourceResource, decisionRule) => {
   const esquery = {};
   esquery.query = {};
@@ -151,12 +158,27 @@ const buildQuery = (sourceResource, decisionRule) => {
     };
   }
   if (decisionRule.filters && Object.keys(decisionRule.filters).length > 0) {
+    const onNullActions = Object.values(ON_NULL_ACTIONS);
+    for (const filterField in decisionRule.filters) {
+      const { onNull } = decisionRule.filters[filterField];
+      if (onNull !== undefined && !onNullActions.includes(onNull)) {
+        logger.error(`Blocking field ${filterField} has onNull ${onNull}, which is not one of ${onNullActions.join(', ')}. Aborting matching process`);
+        return {};
+      }
+    }
     esquery.query.function_score.query.bool.filter = [];
     for (const filterField in decisionRule.filters) {
       const block = decisionRule.filters[filterField];
       const term = {};
       const path = block.espath;
       let pathValue = fhirpath.evaluate(sourceResource, block.fhirpath);
+      const noValue = pathValue.every((value) => value === '');
+      if (noValue && block.onNull === ON_NULL_ACTIONS.SKIP_RULE) {
+        return null;
+      }
+      if (noValue && block.onNull === ON_NULL_ACTIONS.IGNORE) {
+        continue;
+      }
       if (Array.isArray(pathValue) && !(pathValue.length === 1 && pathValue[0] === undefined)) {
         if (pathValue.length === 0) {
           term[path] = '';
@@ -320,6 +342,9 @@ const performMatch = ({
         return failed(new Error('A decision rule has no valid matchingType'));
       }
       let esquery = buildQuery(sourceResource, decisionRule);
+      if (esquery === null) {
+        return nxtRule();
+      }
       if (Object.keys(esquery).length === 0) {
         return failed(new Error('A decision rule could not be turned into a search'));
       }

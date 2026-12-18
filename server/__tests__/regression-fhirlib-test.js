@@ -196,6 +196,35 @@ describe('esMatching.buildQuery', () => {
     expect(matchers(query).map(({ value }) => value)).toEqual(['', '', '', '', '', '']);
     expect(filters(query)).toEqual([{ term: { gender: '' } }]);
   });
+
+  describe('with onNull on a blocking field', () => {
+    const blockingOnNull = (onNull) => ({
+      ...rule,
+      filters: { gender: { ...rule.filters.gender, onNull } },
+    });
+
+    test('match filters on the empty value', () => {
+      expect(filters(buildQuery(BARE, blockingOnNull('match')))).toEqual([{ term: { gender: '' } }]);
+    });
+
+    const EMPTY_GENDER = { ...BARE, gender: '' };
+
+    test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('ignore leaves the filter out when the patient has %s value', (label, patient) => {
+      expect(filters(buildQuery(patient, blockingOnNull('ignore')))).toEqual([]);
+    });
+
+    test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('skipRule gives no query when the patient has %s value', (label, patient) => {
+      expect(buildQuery(patient, blockingOnNull('skipRule'))).toBeNull();
+    });
+
+    test.each(['ignore', 'skipRule'])('%s still filters on a value the patient has', (onNull) => {
+      expect(filters(buildQuery(PATIENT, blockingOnNull(onNull)))).toEqual([{ term: { gender: 'male' } }]);
+    });
+
+    test.each([['with', PATIENT], ['without', BARE]])('an unknown value gives an empty query for a patient %s a value', (label, patient) => {
+      expect(buildQuery(patient, blockingOnNull('skip_rule'))).toEqual({});
+    });
+  });
 });
 
 describe('fhir2ES documents', () => {

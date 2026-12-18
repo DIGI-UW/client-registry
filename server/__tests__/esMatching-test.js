@@ -173,6 +173,32 @@ describe('performMatch across multiple decision rules', () => {
   });
 });
 
+describe('performMatch with a blocking field the patient has no value for', () => {
+  const NO_GENDER = { ...SOURCE, gender: undefined };
+  const blocked = (onNull) => ({ ...RULES[0], filters: { gender: { fhirpath: 'gender', espath: 'gender', onNull } } });
+  const stubHits = (rule, hits) => axios.__setFhirResults(ES_SEARCH_URL, buildQuery(NO_GENDER, rule), {
+    hits: { total: { value: hits.length }, hits: hits.map(([id, score]) => ({ _id: id, _score: score })) },
+  });
+
+  test('skipRule reports nothing from that rule and still runs the next one', async () => {
+    const skipped = blocked('skipRule');
+    config.set('rules', [skipped, RULES[1]]);
+    stubHits(blocked('match'), [['empty-gender', 2]]);
+    stubHits(RULES[1], [['potential-a', 4]]);
+    setFhirSearch('_id=empty-gender&_include=Patient:link', [match(patient('empty-gender', 'golden-e')), include(golden('golden-e', 'empty-gender'))]);
+    setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
+
+    const result = await new Promise((resolve) => {
+      performMatch({ sourceResource: NO_GENDER, ignoreList: [NO_GENDER.id], currentGoldenLink: '' }, resolve);
+    });
+
+    expect(result.error).toBeFalsy();
+    expect(ids(result.FHIRAutoMatched)).toEqual([]);
+    expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
+    expect(result.ESMatches.map(({ rule }) => rule)).toEqual([RULES[1]]);
+  });
+});
+
 describe('performMatch matchedRule', () => {
   beforeEach(() => {
     config.set('rules', RULES);
