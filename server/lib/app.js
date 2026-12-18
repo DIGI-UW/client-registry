@@ -150,7 +150,7 @@ function appRoutes() {
     }
     // Only once the file is written, so a failed write leaves the running config as it was
     changes.forEach(([path, value]) => config.set(path, value));
-    // mediator mode reloads the config from the require-cached copy of the file
+    // Mediator mode reloads the config from the require-cached copy of the file
     Object.assign(require(configFile), configData);
     logger.info('Done updating config file');
     return res.status(200).send();

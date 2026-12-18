@@ -204,7 +204,8 @@ describe('successful registration', () => {
   });
 });
 
-describe('registration failures', () => {
+// A non-zero code is what lets a restart policy such as systemd's on-failure start the service again
+describe('start failures', () => {
   let exitSpy;
   beforeEach(() => {
     exitSpy = jest.spyOn(process, 'exit').mockImplementation(() => {
@@ -234,7 +235,6 @@ describe('registration failures', () => {
     expect(medUtils.activateHeartbeat).not.toHaveBeenCalled();
   });
 
-  // A non-zero code is what lets a restart policy such as systemd's on-failure start the service again
   test('a failed prerequisites init in standalone mode exits with 1', async () => {
     const { app, prerequisites } = loadApp({ app__port: '0' });
     prerequisites.init.mockImplementation(cb => expect(() => cb(true)).toThrow('process.exit'));

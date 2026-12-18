@@ -82,10 +82,10 @@ function defaultReply(req) {
 
 const init = () => new Promise(r => prerequisites.init(r));
 const fhirRequests = () => srv.requests.filter(r => r.path.startsWith('/fhir'));
-/** The bundled resources sent to FHIR, without the install marker's reads and writes. */
-const resourceUploads = () => fhirRequests().filter(r => r.path !== MARKER);
-const markerRequests = () => fhirRequests().filter(r => r.path === MARKER).map(r => r.method);
 const isResourceUpload = req => req.path.startsWith('/fhir/') && req.path !== MARKER;
+/** The bundled resources sent to FHIR, without the install marker's reads and writes. */
+const resourceUploads = () => srv.requests.filter(isResourceUpload);
+const markerRequests = () => fhirRequests().filter(r => r.path === MARKER).map(r => r.method);
 const esRequests = () => srv.requests.filter(r => r.path.startsWith('/es'));
 
 test('PUTs every bundled resource to Type/id, sets up ES, and marks the app installed', async () => {
