@@ -254,4 +254,18 @@ describe('mediator:register from the environment', () => {
       await new Promise(resolve => server.close(resolve));
     }
   });
+  // A non-zero code is what lets a restart policy such as systemd's on-failure start the service again
+  test('a failed prerequisites init in standalone mode exits with 1', async () => {
+    const { app, prerequisites } = loadApp({ app__port: '0' });
+    const exitSpy = jest.spyOn(process, 'exit').mockImplementation(() => {});
+    prerequisites.init.mockImplementation(cb => cb(true));
+    const server = await new Promise(resolve => app.start(resolve));
+    try {
+      await waitFor(() => exitSpy.mock.calls.length > 0);
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    } finally {
+      exitSpy.mockRestore();
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
 });

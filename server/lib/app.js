@@ -208,7 +208,7 @@ function start(callback) {
           logger.info('Successfully registered mediator!');
           prerequisites.init((err) => {
             if (err) {
-              process.exit();
+              process.exit(1);
             }
             if (config.get("matching:tool") === "elasticsearch") {
               cacheFHIR.fhir2ES({}, () => {});
@@ -223,7 +223,7 @@ function start(callback) {
               reloadConfig(updatedConfig, () => {
                 prerequisites.init((err) => {
                   if (err) {
-                    process.exit();
+                    process.exit(1);
                   }
                   if (config.get("matching:tool") === "elasticsearch") {
                     cacheFHIR.fhir2ES({}, () => {});
@@ -243,7 +243,7 @@ function start(callback) {
     const server = https.createServer(serverOpts, app).listen(config.get('app:port'), () => {
       prerequisites.init((err) => {
         if (err) {
-          process.exit();
+          process.exit(1);
         }
         if (config.get("matching:tool") === "elasticsearch") {
           cacheFHIR.fhir2ES({}, () => {});

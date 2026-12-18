@@ -201,7 +201,8 @@ test.each([
   ['written', 404],
   ['read', 200],
 ])('a second init, as on a mediator config event, does not read the marker again once it was %s', async (how, status) => {
-  srv.reply = req => (req.method === 'GET' && req.path === MARKER ? { status, body: { resourceType: 'Basic' } } : defaultReply(req));
+  const body = { resourceType: status === 404 ? 'OperationOutcome' : 'Basic' };
+  srv.reply = req => (req.method === 'GET' && req.path === MARKER ? { status, body } : defaultReply(req));
   expect(await init()).toBe(false);
   srv.requests.length = 0;
   srv.reply = req => (req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
@@ -215,6 +216,13 @@ test('an init against another FHIR server, as after a mediator config change, re
   config.set('fhirServer:baseURL', `${srv.base}/fhir2`);
   await init();
   expect(srv.requests.filter(r => r.method === 'GET').map(r => r.path)).toContain('/fhir2/Basic/opencr-installed');
+});
+
+test('a 404 that is not a FHIR OperationOutcome, as from a wrong base path, loads nothing and reports an error', async () => {
+  srv.reply = req => (req.path === MARKER ? { status: 404, body: '<html>Not Found</html>' } : defaultReply(req));
+  expect(await init()).toBe(true);
+  expect(resourceUploads()).toEqual([]);
+  expect(markerRequests()).toEqual(['GET']);
 });
 
 test('a 3xx resource upload counts as success', async () => {

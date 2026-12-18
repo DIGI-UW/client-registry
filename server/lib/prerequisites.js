@@ -109,7 +109,7 @@ const INSTALL_MARKER = { resourceType: 'Basic', id: 'opencr-installed', code: { 
 // The FHIR server this process has seen the marker on, so mediator config events do not read it again
 let installedOn;
 
-const installMarkerRequest = body => ({
+const installMarkerRequest = json => ({
   url: URI(config.get('fhirServer:baseURL')).segment(INSTALL_MARKER.resourceType).segment(INSTALL_MARKER.id).toString(),
   withCredentials: true,
   auth: {
@@ -119,21 +119,22 @@ const installMarkerRequest = body => ({
   headers: {
     'Content-Type': 'application/json',
   },
-  json: body,
+  json,
 });
 
 /**
  * Resolves true when `app:installed` is set or the FHIR server has the install marker, and false when it
- * answers that the marker does not exist. Any other answer rejects, so a failed read never reloads the defaults.
+ * answers with a FHIR OperationOutcome that the marker does not exist. Any other answer rejects, so a failed
+ * read never reloads the defaults.
  */
 const isInstalled = () => new Promise((resolve, reject) => {
   if (config.get('app:installed') || installedOn === config.get('fhirServer:baseURL')) {
     return resolve(true);
   }
-  const acceptJson = true;
-  request.get(installMarkerRequest(acceptJson), (err, res) => {
+  request.get(installMarkerRequest(true), (err, res, body) => {
     const status = res?.statusCode;
-    if (status === 404 || status === 410) {
+    // A proxy's or a deploying webapp's 404 is not FHIR saying the marker is missing
+    if ((status === 404 || status === 410) && body?.resourceType === 'OperationOutcome') {
       return resolve(false);
     }
     if (status >= 200 && status <= 299) {
