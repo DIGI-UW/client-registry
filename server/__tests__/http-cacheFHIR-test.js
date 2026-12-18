@@ -161,6 +161,17 @@ test('with a valid lastSync: reads Patient/_history since lastSync and records t
   expect(history.headers.authorization).toBe(basic('hapi', 'secret'));
   expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p2', 'POST /es/patients/_doc/p1']);
   expect(syncTimeWrites().map(r => r.body)).toEqual([{ _meta: { opencr: { lastFHIR2ESSync: expect.stringMatching(SYNC_TIME) } } }]);
+  expect(srv.requests.some(r => r.method === 'GET' && r.path === '/es/patients/_mapping')).toBe(false);
+});
+
+test('a failed write of the sync time is logged and the sync still succeeds', async () => {
+  srv.reply = (req) => {
+    if (req.path === '/fhir/Patient/_history') return { body: historyBundle([{ resource: patient('p1', ['A']) }]) };
+    if (req.method === 'PUT' && req.path === '/es/patients/_mapping' && req.body._meta) return { status: 500, body: {} };
+    return defaultReply(req);
+  };
+  expect(await sync({ lastSync: '2021-03-04T05:06:07' })).toEqual([]);
+  expect(syncTimeWrites()).toHaveLength(1);
 });
 
 test('without lastSync: reads the sync time from the index, reads _history since it, and records the new time there', async () => {
@@ -271,6 +282,14 @@ describe('without a valid lastSync', () => {
     ]);
     expect(srv.requests.find(r => r.path === '/fhir/Patient/_history')).toBeUndefined();
     expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1', 'POST /es/patients/_doc/p2']);
+  });
+
+  test('rebuilds from a search when the sync time cannot be read from the index', async () => {
+    const reply = fullSyncReply();
+    srv.reply = req => (req.method === 'GET' && req.path === '/es/patients/_mapping' ? { status: 500, body: {} } : reply(req));
+    expect(await sync({})).toEqual([]);
+    expect(srv.requests.find(r => r.path.startsWith('/fhir/Patient')).url).toBe('/fhir/Patient?_count=200');
+    expect(syncTimeWrites()).toHaveLength(1);
   });
 
   test('rebuilds from a search when the index has no sync time recorded', async () => {

@@ -120,6 +120,13 @@ test('when FHIR has the install marker, no FHIR resources are loaded but ES is s
   expect(esRequests()).toHaveLength(2);
 });
 
+test('a failed write of the install marker reports an error', async () => {
+  srv.reply = req => (req.method === 'PUT' && req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
+  expect(await init()).toBe(true);
+  expect(resourceUploads()).toHaveLength(RESOURCE_FILES);
+  expect(markerRequests()).toEqual(['GET', 'PUT']);
+});
+
 test('when the install marker cannot be read, nothing is loaded or marked and an error is reported', async () => {
   srv.reply = req => (req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
   expect(await init()).toBe(true);

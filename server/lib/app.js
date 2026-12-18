@@ -139,7 +139,6 @@ function appRoutes() {
     const configFile = `${__dirname}/../config/config_${env}.json`;
     // The running config changes only once the file is written, so a failed write leaves it as it was
     const changes = configsPath.map(configPath => [Object.keys(configPath)[0], Object.values(configPath)[0]]);
-    const applyTo = (configData) => changes.forEach(([path, value]) => setNestedKey(configData, path.split(":"), value));
     let configData;
     try {
       configData = JSON.parse(fs.readFileSync(configFile, 'utf8'));
@@ -147,7 +146,7 @@ function appRoutes() {
       logger.error(err);
       return res.status(500).send(err);
     }
-    applyTo(configData);
+    changes.forEach(([path, value]) => setNestedKey(configData, path.split(":"), value));
     fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
       if (err) {
         logger.error(err);
@@ -155,7 +154,7 @@ function appRoutes() {
       }
       changes.forEach(([path, value]) => config.set(path, value));
       // mediator mode reloads the config from the require-cached copy of the file
-      applyTo(require(configFile));
+      Object.assign(require(configFile), configData);
       logger.info('Done updating config file');
       return res.status(200).send();
     });
