@@ -65,7 +65,7 @@ const golden = (id, memberId) => ({
   link: [{ other: { reference: `Patient/${memberId}` }, type: 'seealso' }],
 });
 
-/** Stubs the Elasticsearch response for one decision rule, as built for source, with the given [id, score] hits. */
+/** Stubs the Elasticsearch response, keyed by the query buildQuery makes for source, with the given [id, score] hits. */
 function setRuleHits(rule, hits, source = SOURCE) {
   axios.__setFhirResults(ES_SEARCH_URL, buildQuery(source, rule), {
     hits: {
@@ -179,7 +179,7 @@ describe('performMatch with a blocking field the patient has no value for', () =
 
   test('skipRule reports nothing from that rule and still runs the next one', async () => {
     config.set('rules', [blocked('skipRule'), RULES[1]]);
-    // What the rule would find if skipRule were ignored
+    // Stubbed so this test fails if skipRule is ignored
     setRuleHits(blocked('match'), [['empty-gender', 2]], NO_GENDER);
     setRuleHits(RULES[1], [['potential-a', 4]], NO_GENDER);
     setFhirSearch('_id=empty-gender&_include=Patient:link', [match(patient('empty-gender', 'golden-e')), include(golden('golden-e', 'empty-gender'))]);

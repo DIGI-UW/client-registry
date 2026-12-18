@@ -34,7 +34,6 @@ const refreshIndex = (callback) => {
   });
 };
 
-/** The values of a blocking field's `onNull`: what to do when the patient has no value for that `filters` entry. */
 const ON_NULL_ACTIONS = Object.freeze({
   MATCH: 'match',
   SKIP_FILTER: 'skipFilter',
@@ -208,7 +207,7 @@ const buildQuery = (sourceResource, decisionRule) => {
         });
       }
     }
-    // A bool with no clauses scores 1 like match_all, while a match_all filter scores 0
+    // A bool with no clauses scores 1, which boost_mode sum adds to every hit; a match_all filter scores 0
     if (esquery.query.function_score.query.bool.filter.length === 0) {
       esquery.query.function_score.query.bool.filter.push({ match_all: {} });
     }
