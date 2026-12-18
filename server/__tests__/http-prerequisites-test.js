@@ -3,8 +3,8 @@ jest.unmock('axios');
 
 const http = require('http');
 const fs = require('fs');
-const config = require('../lib/config');
-const prerequisites = require('../lib/prerequisites');
+let config;
+let prerequisites;
 
 function fakeServer() {
   const srv = { requests: [], reply: () => ({ status: 200, body: {} }) };
@@ -50,6 +50,11 @@ const srv = fakeServer();
 beforeAll(() => srv.start());
 afterAll(() => srv.stop());
 beforeEach(() => {
+  // A fresh module each test, since it remembers the FHIR servers it has seen installed
+  jest.isolateModules(() => {
+    config = require('../lib/config');
+    prerequisites = require('../lib/prerequisites');
+  });
   srv.requests.length = 0;
   srv.reply = defaultReply;
   config.set('fhirServer:baseURL', `${srv.base}/fhir`);
@@ -178,7 +183,7 @@ test('when already installed, no FHIR resources are loaded but ES is still set u
   expect(esRequests()).toHaveLength(2);
 });
 
-test('a non-2xx/3xx resource upload reports an error but the remaining resources are still loaded', async () => {
+test('a non-2xx/3xx resource upload reports an error, still loads the rest, and leaves the marker unwritten for a retry', async () => {
   let first = true;
   srv.reply = (req) => {
     if (isResourceUpload(req) && first) {
@@ -189,7 +194,19 @@ test('a non-2xx/3xx resource upload reports an error but the remaining resources
   };
   expect(await init()).toBe(true);
   expect(resourceUploads()).toHaveLength(RESOURCE_FILES);
-  expect(markerRequests()).toEqual(['GET', 'PUT']);
+  expect(markerRequests()).toEqual(['GET']);
+});
+
+test.each([
+  ['written', 404],
+  ['read', 200],
+])('a second init, as on a mediator config event, does not read the marker again once it was %s', async (how, status) => {
+  srv.reply = req => (req.method === 'GET' && req.path === MARKER ? { status, body: { resourceType: 'Basic' } } : defaultReply(req));
+  expect(await init()).toBe(false);
+  srv.requests.length = 0;
+  srv.reply = req => (req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
+  expect(await init()).toBe(false);
+  expect(fhirRequests()).toEqual([]);
 });
 
 test('a 3xx resource upload counts as success', async () => {

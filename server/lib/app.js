@@ -137,7 +137,6 @@ function appRoutes() {
     }
     const env = process.env.NODE_ENV || 'development';
     const configFile = `${__dirname}/../config/config_${env}.json`;
-    // The running config changes only once the file is written, so a failed write leaves it as it was
     const changes = configsPath.map(configPath => [Object.keys(configPath)[0], Object.values(configPath)[0]]);
     let configData;
     try {
@@ -149,6 +148,7 @@ function appRoutes() {
       logger.error(err);
       return res.status(500).send(err);
     }
+    // Only once the file is written, so a failed write leaves the running config as it was
     changes.forEach(([path, value]) => config.set(path, value));
     // mediator mode reloads the config from the require-cached copy of the file
     Object.assign(require(configFile), configData);

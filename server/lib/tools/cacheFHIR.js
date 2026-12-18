@@ -634,15 +634,13 @@ const fhir2ES = ({
             return callback(true);
           }
           const readSince = hasPatientsBundle || lastSync !== undefined ? next => next(null, lastSync) : next => readSyncTime(reportDetails.name, next);
-          // A rebuild here would prune documents on a read from a failing Elasticsearch
+          // A failed read is not a missing sync time, so it must not start a full rebuild
           const stopSync = err => {
             logger.error(`Not syncing to Elasticsearch, as the last sync time of index ${reportDetails.name} could not be read: ${err.message}`);
             return callback(true);
           };
           readSince((err, since) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
-            // since must be an ISO 8601 date (optionally with time and offset) in extended format, as it is
-            // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource
-            // is read by search and documents for resources that no longer exist are removed.
+            // FHIR takes since as _since unchanged; without a valid one the whole index is rebuilt and pruned
             const validSince = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
