@@ -87,7 +87,7 @@ A strong identifier, such as a biometric or national ID, is a good candidate for
 A rule's `filters` are blocking fields: the search engine only compares the patient with records that have the same value. When the patient has no value for a blocking field, set `onNull` on that filter to say what happens:
 
 - `match` (the default) compares the patient with every record that has no value either. On a large registry this can be a slow search with poor candidates.
-- `ignore` leaves that filter out, so the rule's other filters still narrow the search.
+- `skipFilter` leaves that filter out, so the rule's other filters still narrow the search. If it is the rule's only filter, the rule compares the patient with every record, which is slower than `match`.
 - `skipRule` does not run the rule for that patient. The other rules still run.
 
 ```json
@@ -95,11 +95,11 @@ A rule's `filters` are blocking fields: the search engine only compares the pati
   "gender": {
     "fhirpath": "gender",
     "espath": "gender",
-    "onNull": "ignore"
+    "onNull": "skipRule"
   }
 }
 ```
 
-With `ignore`, a patient with no value can be matched with records that have one, but those records will not find that patient when they are submitted, because the patient's blocking field is empty.
+With `skipFilter`, a patient with no value can be matched with records that have one, but those records will not find that patient when they are submitted, because the patient's blocking field is empty.
 
 Any other `onNull` value stops matching for every patient and logs an error naming the filter.

@@ -34,10 +34,10 @@ const refreshIndex = (callback) => {
   });
 };
 
-/** What a decision rule's blocking field (a `filters` entry) does, by its `onNull`, when the patient has no value for it. */
+/** The values of a blocking field's `onNull`: what to do when the patient has no value for that `filters` entry. */
 const ON_NULL_ACTIONS = Object.freeze({
   MATCH: 'match',
-  IGNORE: 'ignore',
+  SKIP_FILTER: 'skipFilter',
   SKIP_RULE: 'skipRule',
 });
 
@@ -174,9 +174,10 @@ const buildQuery = (sourceResource, decisionRule) => {
       let pathValue = fhirpath.evaluate(sourceResource, block.fhirpath);
       const noValue = pathValue.every((value) => value === '');
       if (noValue && block.onNull === ON_NULL_ACTIONS.SKIP_RULE) {
+        logger.info(`Not running a decision rule, as the patient has no value for its blocking field ${filterField}`);
         return null;
       }
-      if (noValue && block.onNull === ON_NULL_ACTIONS.IGNORE) {
+      if (noValue && block.onNull === ON_NULL_ACTIONS.SKIP_FILTER) {
         continue;
       }
       if (Array.isArray(pathValue) && !(pathValue.length === 1 && pathValue[0] === undefined)) {
@@ -206,7 +207,7 @@ const buildQuery = (sourceResource, decisionRule) => {
         });
       }
     }
-    // An empty filter list scores like match_all, adding 1 to every score
+    // A bool with no clauses scores 1 like match_all, while a match_all filter scores 0
     if (esquery.query.function_score.query.bool.filter.length === 0) {
       esquery.query.function_score.query.bool.filter.push({ match_all: {} });
     }

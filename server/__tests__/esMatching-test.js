@@ -65,9 +65,9 @@ const golden = (id, memberId) => ({
   link: [{ other: { reference: `Patient/${memberId}` }, type: 'seealso' }],
 });
 
-/** Stubs the Elasticsearch response for one decision rule with the given [id, score] hits. */
-function setRuleHits(rule, hits) {
-  axios.__setFhirResults(ES_SEARCH_URL, buildQuery(SOURCE, rule), {
+/** Stubs the Elasticsearch response for one decision rule, as built for source, with the given [id, score] hits. */
+function setRuleHits(rule, hits, source = SOURCE) {
+  axios.__setFhirResults(ES_SEARCH_URL, buildQuery(source, rule), {
     hits: {
       total: { value: hits.length },
       hits: hits.map(([id, score]) => ({ _id: id, _score: score })),
@@ -176,15 +176,12 @@ describe('performMatch across multiple decision rules', () => {
 describe('performMatch with a blocking field the patient has no value for', () => {
   const NO_GENDER = { ...SOURCE, gender: undefined };
   const blocked = (onNull) => ({ ...RULES[0], filters: { gender: { fhirpath: 'gender', espath: 'gender', onNull } } });
-  const stubHits = (rule, hits) => axios.__setFhirResults(ES_SEARCH_URL, buildQuery(NO_GENDER, rule), {
-    hits: { total: { value: hits.length }, hits: hits.map(([id, score]) => ({ _id: id, _score: score })) },
-  });
 
   test('skipRule reports nothing from that rule and still runs the next one', async () => {
     const skipped = blocked('skipRule');
     config.set('rules', [skipped, RULES[1]]);
-    stubHits(blocked('match'), [['empty-gender', 2]]);
-    stubHits(RULES[1], [['potential-a', 4]]);
+    setRuleHits(blocked('match'), [['empty-gender', 2]], NO_GENDER);
+    setRuleHits(RULES[1], [['potential-a', 4]], NO_GENDER);
     setFhirSearch('_id=empty-gender&_include=Patient:link', [match(patient('empty-gender', 'golden-e')), include(golden('golden-e', 'empty-gender'))]);
     setFhirSearch('_id=potential-a', [match(patient('potential-a', 'golden-a'))]);
 
@@ -192,7 +189,7 @@ describe('performMatch with a blocking field the patient has no value for', () =
       performMatch({ sourceResource: NO_GENDER, ignoreList: [NO_GENDER.id], currentGoldenLink: '' }, resolve);
     });
 
-    expect(result.error).toBeFalsy();
+    expect(result.error).toBe(false);
     expect(ids(result.FHIRAutoMatched)).toEqual([]);
     expect(ids(result.FHIRPotentialMatches)).toEqual(['potential-a']);
     expect(result.ESMatches.map(({ rule }) => rule)).toEqual([RULES[1]]);

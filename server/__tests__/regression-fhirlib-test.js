@@ -34,6 +34,7 @@ const path = require('path');
 const fhirpath = require('fhirpath');
 const { Fhir } = require('fhir');
 const config = require('../lib/config');
+const logger = require('../lib/winston');
 const { buildQuery } = require('../lib/esMatching');
 const { fhir2ES } = require('../lib/tools/cacheFHIR');
 const medMatching = require('../lib/medMatching')();
@@ -198,31 +199,47 @@ describe('esMatching.buildQuery', () => {
   });
 
   describe('with onNull on a blocking field', () => {
-    const blockingOnNull = (onNull) => ({
+    const blocked = (onNull) => ({
       ...rule,
       filters: { gender: { ...rule.filters.gender, onNull } },
     });
-
-    test('match filters on the empty value', () => {
-      expect(filters(buildQuery(BARE, blockingOnNull('match')))).toEqual([{ term: { gender: '' } }]);
-    });
-
     const EMPTY_GENDER = { ...BARE, gender: '' };
 
-    test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('ignore leaves the filter out when the patient has %s value', (label, patient) => {
-      expect(filters(buildQuery(patient, blockingOnNull('ignore')))).toEqual([{ match_all: {} }]);
+    test('match filters on the empty value', () => {
+      expect(filters(buildQuery(BARE, blocked('match')))).toEqual([{ term: { gender: '' } }]);
+    });
+
+    test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('skipFilter leaves the filter out when the patient has %s value', (label, patient) => {
+      expect(filters(buildQuery(patient, blocked('skipFilter')))).toEqual([{ match_all: {} }]);
+    });
+
+    test('skipFilter keeps the rule\'s other blocking fields', () => {
+      const twoFilters = {
+        ...rule,
+        filters: {
+          gender: { ...rule.filters.gender, onNull: 'skipFilter' },
+          birthDate: { fhirpath: 'birthDate', espath: 'birthDate' },
+        },
+      };
+      expect(filters(buildQuery({ ...PATIENT, gender: undefined }, twoFilters))).toEqual([{ term: { birthDate: '1990-01-02' } }]);
     });
 
     test.each([['no', BARE], ['an empty', EMPTY_GENDER]])('skipRule gives no query when the patient has %s value', (label, patient) => {
-      expect(buildQuery(patient, blockingOnNull('skipRule'))).toBeNull();
+      expect(buildQuery(patient, blocked('skipRule'))).toBeNull();
     });
 
-    test.each(['ignore', 'skipRule'])('%s still filters on a value the patient has', (onNull) => {
-      expect(filters(buildQuery(PATIENT, blockingOnNull(onNull)))).toEqual([{ term: { gender: 'male' } }]);
+    test.each(['skipFilter', 'skipRule'])('%s still filters on a value the patient has', (onNull) => {
+      expect(filters(buildQuery(PATIENT, blocked(onNull)))).toEqual([{ term: { gender: 'male' } }]);
     });
 
-    test.each([['with', PATIENT], ['without', BARE]])('an unknown value gives an empty query for a patient %s a value', (label, patient) => {
-      expect(buildQuery(patient, blockingOnNull('skip_rule'))).toEqual({});
+    test.each([['with', PATIENT], ['without', BARE]])('an unknown value rejects the rule, naming the filter, for a patient %s a value', (label, patient) => {
+      const error = jest.spyOn(logger, 'error').mockImplementation(() => {});
+      try {
+        expect(buildQuery(patient, blocked('skip_rule'))).toEqual({});
+        expect(error).toHaveBeenCalledWith(expect.stringMatching(/gender.*skip_rule/));
+      } finally {
+        error.mockRestore();
+      }
     });
   });
 });
