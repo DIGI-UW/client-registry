@@ -3,6 +3,7 @@ jest.unmock('axios');
 
 const http = require('http');
 const fs = require('fs');
+const sharedAxios = require('axios');
 let config;
 let prerequisites;
 
@@ -52,6 +53,8 @@ afterAll(() => srv.stop());
 beforeEach(() => {
   // A fresh module each test, since it remembers the FHIR servers it has seen installed
   jest.isolateModules(() => {
+    // One axios across the fresh copies, as each copy adds its own listeners to the reused sockets
+    jest.doMock('axios', () => sharedAxios);
     config = require('../lib/config');
     prerequisites = require('../lib/prerequisites');
   });
