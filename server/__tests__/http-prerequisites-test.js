@@ -120,6 +120,13 @@ test('when FHIR has the install marker, no FHIR resources are loaded but ES is s
   expect(esRequests()).toHaveLength(2);
 });
 
+test('a deleted install marker loads the resources again', async () => {
+  srv.reply = req => (req.method === 'GET' && req.path === MARKER ? { status: 410, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
+  expect(await init()).toBe(false);
+  expect(resourceUploads()).toHaveLength(RESOURCE_FILES);
+  expect(markerRequests()).toEqual(['GET', 'PUT']);
+});
+
 test('a failed write of the install marker reports an error', async () => {
   srv.reply = req => (req.method === 'PUT' && req.path === MARKER ? { status: 500, body: { resourceType: 'OperationOutcome' } } : defaultReply(req));
   expect(await init()).toBe(true);
