@@ -41,6 +41,7 @@ const ON_NULL_ACTIONS = Object.freeze({
   SKIP_RULE: 'skipRule',
 });
 
+/** Returns null when a skipRule `onNull` applies, and {} when the rule cannot be turned into a search. */
 const buildQuery = (sourceResource, decisionRule) => {
   const esquery = {};
   esquery.query = {};

@@ -178,8 +178,8 @@ describe('performMatch with a blocking field the patient has no value for', () =
   const blocked = (onNull) => ({ ...RULES[0], filters: { gender: { fhirpath: 'gender', espath: 'gender', onNull } } });
 
   test('skipRule reports nothing from that rule and still runs the next one', async () => {
-    const skipped = blocked('skipRule');
-    config.set('rules', [skipped, RULES[1]]);
+    config.set('rules', [blocked('skipRule'), RULES[1]]);
+    // What the rule would find if skipRule were ignored
     setRuleHits(blocked('match'), [['empty-gender', 2]], NO_GENDER);
     setRuleHits(RULES[1], [['potential-a', 4]], NO_GENDER);
     setFhirSearch('_id=empty-gender&_include=Patient:link', [match(patient('empty-gender', 'golden-e')), include(golden('golden-e', 'empty-gender'))]);

@@ -236,6 +236,7 @@ describe('esMatching.buildQuery', () => {
       const error = jest.spyOn(logger, 'error').mockImplementation(() => {});
       try {
         expect(buildQuery(patient, blocked('skip_rule'))).toEqual({});
+        expect(error).toHaveBeenCalledTimes(1);
         expect(error).toHaveBeenCalledWith(expect.stringMatching(/gender.*skip_rule/));
       } finally {
         error.mockRestore();

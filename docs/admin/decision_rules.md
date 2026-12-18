@@ -84,10 +84,10 @@ A strong identifier, such as a biometric or national ID, is a good candidate for
 
 ## When a Blocking Field Is Empty
 
-A rule's `filters` are blocking fields: the search engine only compares the patient with records that have the same value. When the patient has no value for a blocking field, set `onNull` on that filter to say what happens:
+A rule's `filters` are blocking fields: the search engine only compares the patient with records that have the same value. When the patient has no value, or an empty one, for a blocking field, set `onNull` on that filter to say what happens:
 
 - `match` (the default) compares the patient with every record that has no value either. On a large registry this can be a slow search with poor candidates.
-- `skipFilter` leaves that filter out, so the rule's other filters still narrow the search. If it is the rule's only filter, the rule compares the patient with every record, which is slower than `match`.
+- `skipFilter` leaves that filter out, so the rule's other filters still narrow the search. If no filter is left, the rule compares the patient with every record, which is slower than `match`.
 - `skipRule` does not run the rule for that patient. The other rules still run.
 
 ```json
