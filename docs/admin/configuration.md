@@ -102,9 +102,6 @@ Contents of `server/config/config_development_template.json`
       "uri": "http://ihris.org/CR/brokenMatch"
     }
   },
-  "sync": {
-    "lastFHIR2ESSync": "1970-01-01T00:00:06"
-  },
   "__comments": {
     "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch"
   }
@@ -115,7 +112,9 @@ Contents of `server/config/config_development_template.json`
 
 `app.port` is the port the application will run on.
 
-`app.installed` can be left to True. This tells the Client Registry Service to load structure definitions into HAPI FHIR Server, otherwise it will not.
+`app.installed` set to `true` stops the Client Registry Service from loading its structure definitions, search parameters and default data into HAPI FHIR Server at startup. Left `false`, it loads them once and then records that in HAPI as the resource `Basic/opencr-installed`; delete that resource to load them again.
+
+The Client Registry Service does not write to its configuration file at runtime, so the file can be mounted read-only. The time of the last sync from HAPI to Elasticsearch is kept on the Elasticsearch index, and deleting the index makes the next start rebuild it from HAPI. Only the `updateConfig` request writes the file, and it fails with no change when the file is read-only.
 
 ### Matching Options
 

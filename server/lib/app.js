@@ -5,7 +5,6 @@ const prerequisites = require('./prerequisites');
 const medUtils = require('./modules/openhim');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
-const async = require('async');
 const https = require('https');
 const cacheFHIR = require('./tools/cacheFHIR');
 const generalMixin = require('./mixins/generalMixin');
@@ -138,36 +137,35 @@ function appRoutes() {
     }
     const env = process.env.NODE_ENV || 'development';
     const configFile = `${__dirname}/../config/config_${env}.json`;
-    const configData = require(configFile);
-    async.eachSeries(configsPath, (configPath, nxt) => {
-      let path = Object.keys(configPath)[0];
-      let value = Object.values(configPath)[0];
-      config.set(path, value);
-      setNestedKey(configData, path.split(":"), value, () => {
-        return nxt();
-      });
-    }, () => {
-      if(!configData) {
-        return res.status(500).send();
+    // The running config changes only once the file is written, so a failed write leaves it as it was
+    const changes = configsPath.map(configPath => [Object.keys(configPath)[0], Object.values(configPath)[0]]);
+    const applyTo = (configData) => changes.forEach(([path, value]) => setNestedKey(configData, path.split(":"), value));
+    let configData;
+    try {
+      configData = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    } catch (err) {
+      logger.error(err);
+      return res.status(500).send(err);
+    }
+    applyTo(configData);
+    fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
+      if (err) {
+        logger.error(err);
+        return res.status(500).send(err);
       }
-      fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
-        if (err) {
-          logger.error(err);
-          return res.status(500).send(err);
-        }
-        logger.info('Done updating config file');
-        return res.status(200).send();
-      });
+      changes.forEach(([path, value]) => config.set(path, value));
+      // mediator mode reloads the config from the require-cached copy of the file
+      applyTo(require(configFile));
+      logger.info('Done updating config file');
+      return res.status(200).send();
     });
 
-    function setNestedKey (obj, path, value, callback) {
+    function setNestedKey (obj, path, value) {
       if (path.length === 1) {
         obj[path] = value;
-        return callback();
+        return;
       }
-      setNestedKey(obj[path[0]], path.slice(1), value, () => {
-        return callback();
-      });
+      setNestedKey(obj[path[0]], path.slice(1), value);
     }
   });
   return app;
@@ -218,10 +216,7 @@ function start(callback) {
               process.exit();
             }
             if (config.get("matching:tool") === "elasticsearch") {
-              const runsLastSync = config.get("sync:lastFHIR2ESSync");
-              cacheFHIR.fhir2ES({
-                lastSync: runsLastSync
-              }, () => {});
+              cacheFHIR.fhir2ES({}, () => {});
             }
           });
           const app = appRoutes();
@@ -236,10 +231,7 @@ function start(callback) {
                     process.exit();
                   }
                   if (config.get("matching:tool") === "elasticsearch") {
-                    const runsLastSync = config.get("sync:lastFHIR2ESSync");
-                    cacheFHIR.fhir2ES({
-                      lastSync: runsLastSync
-                    }, () => {});
+                    cacheFHIR.fhir2ES({}, () => {});
                   }
                 });
                 config.set('mediator:api:urn', mediatorConfig.urn);
@@ -259,10 +251,7 @@ function start(callback) {
           process.exit();
         }
         if (config.get("matching:tool") === "elasticsearch") {
-          const runsLastSync = config.get("sync:lastFHIR2ESSync");
-          cacheFHIR.fhir2ES({
-            lastSync: runsLastSync
-          }, () => {});
+          cacheFHIR.fhir2ES({}, () => {});
         }
       });
       callback(server);

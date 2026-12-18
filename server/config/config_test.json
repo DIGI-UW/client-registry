@@ -76,9 +76,6 @@
       "uri": "http://clientregistry.org/matchFlagReason"
     }
   },
-  "sync": {
-    "lastFHIR2ESSync": "2026-11-19T15:03:22"
-  },
   "__comments": {
     "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch"
   }

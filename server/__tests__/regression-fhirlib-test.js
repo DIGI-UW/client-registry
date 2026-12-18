@@ -24,10 +24,6 @@ jest.mock('../lib/fhir', () => () => ({
   },
 }));
 jest.mock('../lib/tools/structureDefinition', () => (sd, callback) => callback(null, { _type: 'Patient' }));
-jest.mock('../lib/mixins/generalMixin', () => ({
-  ...jest.requireActual('../lib/mixins/generalMixin'),
-  updateConfigFile: (keyPath, value, callback) => callback(),
-}));
 
 const fs = require('fs');
 const path = require('path');

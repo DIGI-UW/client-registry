@@ -1,15 +1,9 @@
 // Pins the HTTP contract of lib/tools/cacheFHIR.js (FHIR to Elasticsearch sync) against a real server.
 jest.unmock('axios');
-// A full sync persists sync:lastFHIR2ESSync to the config file; keep the real file untouched.
-jest.mock('../lib/mixins/generalMixin', () => ({
-  ...jest.requireActual('../lib/mixins/generalMixin'),
-  updateConfigFile: jest.fn((path, value, callback) => callback()),
-}));
 
 const http = require('http');
 const axios = require('axios');
 const config = require('../lib/config');
-const generalMixin = require('../lib/mixins/generalMixin');
 const { fhir2ES } = require('../lib/tools/cacheFHIR');
 
 function fakeServer() {
@@ -81,7 +75,6 @@ afterAll(() => srv.stop());
 beforeEach(() => {
   srv.requests.length = 0;
   srv.reply = defaultReply;
-  generalMixin.updateConfigFile.mockClear();
   config.set('fhirServer:baseURL', `${srv.base}/fhir`);
   config.set('fhirServer:username', 'hapi');
   config.set('fhirServer:password', 'secret');
@@ -103,6 +96,9 @@ function defaultReply(req) {
 const sync = args => new Promise(r => fhir2ES(args, (...a) => r(a)));
 const summary = req => `${req.method} ${req.url}`;
 const docRequests = () => srv.requests.filter(r => r.path.startsWith('/es/patients/_doc/'));
+/** The writes that record the sync time on the index, as opposed to createMapping's properties-only PUT. */
+const syncTimeWrites = () => srv.requests.filter(r => r.method === 'PUT' && r.path === '/es/patients/_mapping' && r.body._meta);
+const SYNC_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/;
 const bundleOf = (...entries) => ({ resourceType: 'Bundle', entry: entries });
 
 test('with a patientsBundle: reads the relationship, sets up the index, and indexes linked non-golden patients', async () => {
@@ -147,7 +143,7 @@ test('with a patientsBundle: reads the relationship, sets up the index, and inde
 
   // Array values are joined with spaces
   expect(doc.body).toEqual({ gender: 'male', given: 'John Paul', patients: 'Patient/p1' });
-  expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+  expect(syncTimeWrites()).toEqual([]);
 });
 
 const historyBundle = (entries, total = entries.length) => ({ resourceType: 'Bundle', type: 'history', total, entry: entries });
@@ -164,9 +160,28 @@ test('with a valid lastSync: reads Patient/_history since lastSync and records t
   expect(summary(history)).toBe('GET /fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07');
   expect(history.headers.authorization).toBe(basic('hapi', 'secret'));
   expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p2', 'POST /es/patients/_doc/p1']);
-  expect(generalMixin.updateConfigFile).toHaveBeenCalledWith(
-    ['sync', 'lastFHIR2ESSync'], expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/), expect.any(Function),
-  );
+  expect(syncTimeWrites().map(r => r.body)).toEqual([{ _meta: { opencr: { lastFHIR2ESSync: expect.stringMatching(SYNC_TIME) } } }]);
+});
+
+test('without lastSync: reads the sync time from the index, reads _history since it, and records the new time there', async () => {
+  srv.reply = (req) => {
+    if (req.method === 'GET' && req.path === '/es/patients/_mapping') {
+      return { body: { patients: { mappings: { _meta: { opencr: { lastFHIR2ESSync: '2021-03-04T05:06:07' } } } } } };
+    }
+    if (req.path === '/fhir/Patient/_history') return { body: historyBundle([{ resource: patient('p1', ['A']) }]) };
+    return defaultReply(req);
+  };
+
+  expect(await sync({})).toEqual([]);
+
+  const read = srv.requests.find(r => r.method === 'GET' && r.path === '/es/patients/_mapping');
+  expect(read.headers.authorization).toBe(basic('esuser', 'espass'));
+  expect(summary(srv.requests.find(r => r.path === '/fhir/Patient/_history'))).toBe('GET /fhir/Patient/_history?_since=2021-03-04T05%3A06%3A07');
+  expect(docRequests().map(summary)).toEqual(['POST /es/patients/_doc/p1']);
+  const [write] = syncTimeWrites();
+  expect(write.body).toEqual({ _meta: { opencr: { lastFHIR2ESSync: expect.stringMatching(SYNC_TIME) } } });
+  expect(write.body._meta.opencr.lastFHIR2ESSync).not.toBe('2021-03-04T05:06:07');
+  expect(write.headers.authorization).toBe(basic('esuser', 'espass'));
 });
 
 test('indexes the newest version of a patient changed more than once since lastSync', async () => {
@@ -217,14 +232,14 @@ test('a failed re-read of _history indexes nothing and leaves the sync time for 
   };
   await sync({ lastSync: '2021-03-04T05:06:07' });
   expect(docRequests()).toHaveLength(0);
-  expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+  expect(syncTimeWrites()).toEqual([]);
 });
 
 test('a failed read of _history indexes nothing and leaves the sync time for the next run to retry', async () => {
   srv.reply = req => (req.path === '/fhir/Patient/_history' ? { status: 503, body: { resourceType: 'OperationOutcome', issue: [] } } : defaultReply(req));
   await sync({ lastSync: '2021-03-04T05:06:07' });
   expect(docRequests()).toHaveLength(0);
-  expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+  expect(syncTimeWrites()).toEqual([]);
 });
 
 describe('without a valid lastSync', () => {
@@ -258,6 +273,13 @@ describe('without a valid lastSync', () => {
     expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1', 'POST /es/patients/_doc/p2']);
   });
 
+  test('rebuilds from a search when the index has no sync time recorded', async () => {
+    srv.reply = fullSyncReply();
+    await sync({});
+    expect(srv.requests.some(r => r.method === 'GET' && r.path === '/es/patients/_mapping')).toBe(true);
+    expect(srv.requests.find(r => r.path.startsWith('/fhir/Patient')).url).toBe('/fhir/Patient?_count=200');
+  });
+
   test('removes documents for patients the search did not return once FHIR confirms they are gone', async () => {
     srv.reply = fullSyncReply({ fhirStatus: { gone: 410 } });
     await sync({});
@@ -271,7 +293,7 @@ describe('without a valid lastSync', () => {
     expect(docRequests().filter(r => r.method === 'DELETE').map(summary)).toEqual(['DELETE /es/patients/_doc/gone']);
     const clear = srv.requests.find(r => r.method === 'DELETE' && r.path === '/es/_search/scroll');
     expect(clear.body).toEqual({ scroll_id: ['scroll-1'] });
-    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+    expect(syncTimeWrites()).toHaveLength(1);
   });
 
   test('an empty final search page still indexes every patient read', async () => {
@@ -279,7 +301,7 @@ describe('without a valid lastSync', () => {
     srv.reply = req => (req.path === '/fhir/Patient' && req.url.includes('page=2') ? { body: searchBundle([]) } : reply(req));
     await sync({});
     expect(docRequests().filter(r => r.method === 'POST').map(summary)).toEqual(['POST /es/patients/_doc/p1']);
-    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+    expect(syncTimeWrites()).toHaveLength(1);
   });
 
   test('an error on a later search page indexes and removes nothing, and leaves the rebuild for the next run', async () => {
@@ -288,7 +310,7 @@ describe('without a valid lastSync', () => {
     await sync({});
     expect(docRequests()).toHaveLength(0);
     expect(srv.requests.find(r => r.path === '/es/patients/_search')).toBeUndefined();
-    expect(generalMixin.updateConfigFile).not.toHaveBeenCalled();
+    expect(syncTimeWrites()).toEqual([]);
   });
 
   test('a failure listing the ES documents skips the removal and still records the sync time', async () => {
@@ -296,7 +318,7 @@ describe('without a valid lastSync', () => {
     srv.reply = req => (req.path === '/es/patients/_search' ? { status: 500, body: {} } : reply(req));
     expect(await sync({})).toEqual([]);
     expect(docRequests().filter(r => r.method === 'DELETE')).toHaveLength(0);
-    expect(generalMixin.updateConfigFile).toHaveBeenCalled();
+    expect(syncTimeWrites()).toHaveLength(1);
   });
 });
 

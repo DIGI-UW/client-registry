@@ -3,7 +3,6 @@ const async = require('async');
 const URI = require('urijs');
 const { format, isValid, parseISO } = require('date-fns');
 const fhirpath = require('fhirpath');
-const generalMixin = require('../mixins/generalMixin');
 const fhirWrapper = require('../fhir')();
 const structureDefinition = require('./structureDefinition');
 const config = require('../config');
@@ -529,14 +528,47 @@ const pruneESIndex = (index, resource, seenIds, callback) => {
   });
 };
 
+const esAuth = () => ({
+  username: config.get('elastic:username'),
+  password: config.get('elastic:password'),
+});
+
+/**
+ * Reads the time of the last full sync into `index` from the index's mapping metadata, calling back with
+ * it, or with undefined when none is recorded or it cannot be read.
+ */
+const readSyncTime = (index, callback) => {
+  const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
+  axios.get(url, { auth: esAuth() }).then(response => {
+    const mapping = Object.values(response.data || {})[0];
+    return callback(mapping?.mappings?._meta?.opencr?.lastFHIR2ESSync);
+  }).catch(err => {
+    logger.error(`Could not read the last sync time of index ${index}, so the index is rebuilt: ${err.message}`);
+    return callback();
+  });
+};
+
+/**
+ * Records `time` as the last full sync into `index`, in the index's mapping metadata, so it is lost with
+ * the index and the next sync then rebuilds it. A failed write is logged and the next sync reads from the
+ * previous time again.
+ */
+const writeSyncTime = (index, time, callback) => {
+  const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
+  axios.put(url, { _meta: { opencr: { lastFHIR2ESSync: time } } }, { auth: esAuth() }).then(() => callback()).catch(err => {
+    logger.warn(`Could not record the sync time on index ${index}, so the next sync reads these changes again: ${err.message}`);
+    return callback();
+  });
+};
+
+/**
+ * Syncs FHIR to the Elasticsearch report index. Without `lastSync` the time is read from the index, where
+ * each full sync records it.
+ */
 const fhir2ES = ({
   lastSync,
   patientsBundle
 }, callback) => {
-  // lastSync must be an ISO 8601 date (optionally with time and offset) in extended format, since it is
-  // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource is
-  // read by search and documents for resources that no longer exist are removed.
-  const validLastSync = typeof lastSync === 'string' && /^\d{4}-\d{2}-\d{2}/.test(lastSync) && isValid(parseISO(lastSync));
   const hasPatientsBundle = Boolean(patientsBundle && Array.isArray(patientsBundle.entry) && patientsBundle.entry.length > 0);
   let newLastSyncTime;
   // A failed read leaves the sync time alone, so the next run reads the same changes again
@@ -604,7 +636,12 @@ const fhir2ES = ({
             );
             return callback(true);
           }
-          getImmediateLinks(orderedResources, links, () => {
+          const readSince = hasPatientsBundle || lastSync !== undefined ? next => next(lastSync) : next => readSyncTime(reportDetails.name, next);
+          readSince(since => getImmediateLinks(orderedResources, links, () => {
+            // since must be an ISO 8601 date (optionally with time and offset) in extended format, as it is
+            // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource
+            // is read by search and documents for resources that no longer exist are removed.
+            const validLastSync = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
               let resourceData = [];
@@ -625,7 +662,7 @@ const fhir2ES = ({
                     resolve();
                   });
                 } else {
-                  getHistorySince(orderedResource.resource, lastSync, (err, entries) => {
+                  getHistorySince(orderedResource.resource, since, (err, entries) => {
                     if (err) {
                       return reject(err);
                     }
@@ -798,12 +835,10 @@ const fhir2ES = ({
               } else if (readFailed) {
                 return callback(true);
               } else {
-                generalMixin.updateConfigFile(['sync', 'lastFHIR2ESSync'], newLastSyncTime, () => {
-                  return callback();
-                });
+                writeSyncTime(reportDetails.name, newLastSyncTime, () => callback());
               }
             });
-          });
+          }));
         });
       });
     });

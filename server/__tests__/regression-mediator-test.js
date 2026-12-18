@@ -175,9 +175,9 @@ describe('successful registration', () => {
     expect(loaded.config.get('mediator:api:urn')).toBe(MEDIATOR_CONFIG.urn);
   });
 
-  test('prerequisites run, then the ES sync starts from sync:lastFHIR2ESSync', () => {
+  test('prerequisites run, then the ES sync starts from the time recorded on the index', () => {
     expect(calls.init).toHaveLength(1);
-    expect(calls.fhir2ES).toEqual([{ lastSync: TEST_CONFIG.sync.lastFHIR2ESSync }]);
+    expect(calls.fhir2ES).toEqual([{}]);
   });
 
   test('serves plain HTTP with no client certificate check outside /ocrux', async () => {

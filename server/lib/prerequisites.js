@@ -3,7 +3,6 @@ const URI = require('urijs');
 const async = require('async');
 const config = require('./config');
 const logger = require('./winston');
-const mixin = require('./mixins/generalMixin');
 const fs = require('fs');
 const Fhir = require('fhir').Fhir;
 
@@ -104,9 +103,61 @@ const modifyRelationship = () => {
   });
 };
 
+/** The FHIR resource that records that the default resources were loaded, so they are not loaded again. */
+const INSTALL_MARKER = { resourceType: 'Basic', id: 'opencr-installed', code: { text: 'OpenCR default resources loaded' } };
+
+const installMarkerRequest = json => ({
+  url: URI(config.get('fhirServer:baseURL')).segment(INSTALL_MARKER.resourceType).segment(INSTALL_MARKER.id).toString(),
+  withCredentials: true,
+  auth: {
+    username: config.get('fhirServer:username'),
+    password: config.get('fhirServer:password')
+  },
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  json,
+});
+
+/**
+ * Resolves true when `app:installed` is set or FHIR has the install marker, and false when FHIR answers
+ * that the marker does not exist. Any other answer rejects, so a failed read never reloads the defaults.
+ */
+const isInstalled = () => new Promise((resolve, reject) => {
+  if (config.get('app:installed')) {
+    return resolve(true);
+  }
+  request.get(installMarkerRequest(true), (err, res) => {
+    const status = res?.statusCode;
+    if (status === 404 || status === 410) {
+      return resolve(false);
+    }
+    if (status >= 200 && status <= 299) {
+      return resolve(true);
+    }
+    return reject(err || new Error(`reading the install marker returned ${status}`));
+  });
+});
+
+const saveInstallMarker = (callback) => {
+  request.put(installMarkerRequest(INSTALL_MARKER), (err, res, body) => {
+    if (err || res.statusCode < 200 || res.statusCode > 299) {
+      logger.error(`Could not record that the default resources were loaded: ${err ? err.message : JSON.stringify(body)}`);
+      return callback(true);
+    }
+    return callback(false);
+  });
+};
+
 const loadResources = async (callback) => {
   await modifyRelationship();
-  const installed = config.get('app:installed');
+  let installed;
+  try {
+    installed = await isInstalled();
+  } catch (err) {
+    logger.error(`Not loading the default resources, since whether they were loaded could not be read: ${err.message}`);
+    return callback(true);
+  }
   if (installed) {
     return callback(false);
   }
@@ -190,7 +241,7 @@ const loadResources = async (callback) => {
       });
     }, () => {
       logger.info('Done loading required resources');
-      return callback(processingError);
+      saveInstallMarker(markerError => callback(processingError || markerError));
     });
   }).catch((err) => {
     throw err;
@@ -361,10 +412,8 @@ const init = (callback) => {
       });
     }
   }, () => {
-    mixin.updateConfigFile(['app', 'installed'], true, () => {
-      logger.info('Done loading Default data');
-      return callback(errFound);
-    });
+    logger.info('Done loading Default data');
+    return callback(errFound);
   });
 };
 module.exports = {

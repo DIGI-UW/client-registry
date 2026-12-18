@@ -1,8 +1,6 @@
 'use strict';
 const fs = require('fs');
-const logger = require('../winston');
 const config = require('../config');
-const env = process.env.NODE_ENV || 'development';
 
 const isMatchBroken = (resourceData, reference) => {
   let isBroken = resourceData.extension && resourceData.extension.find((extension) => {
@@ -28,35 +26,6 @@ const getClientIdentifier = (resource) => {
     return internalIdURI.includes(identifier.system) && identifier.value;
   });
   return validSystem;
-};
-
-const setNestedKey = (obj, path, value, callback) => {
-  if (path.length === 1) {
-    obj[path] = value;
-    return callback();
-  }
-  setNestedKey(obj[path[0]], path.slice(1), value, () => {
-    return callback();
-  });
-};
-
-const updateConfigFile = (path, newValue, callback) => {
-  const pathString = path.join(':');
-  config.set(pathString, newValue);
-  logger.info('Updating config file');
-  const configFile = `${__dirname}/../../config/config_${env}.json`;
-  const configData = require(configFile);
-  setNestedKey(configData, path, newValue, () => {
-    fs.writeFile(configFile, JSON.stringify(configData, 0, 2), (err) => {
-      // The config file can be read-only, e.g. a Docker Swarm config; the in-memory config is still updated
-      if (err) {
-        logger.warn('Could not write the config file, so the change only lasts until restart: ' + err.message);
-      } else {
-        logger.info('Done updating config file');
-      }
-      return callback();
-    });
-  });
 };
 
 const flattenComplex = extension => {
@@ -105,7 +74,6 @@ const removeDir = function(path) {
 };
 
 module.exports = {
-  updateConfigFile,
   flattenComplex,
   getClientIdentifier,
   getClientDisplayName,
