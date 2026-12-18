@@ -640,7 +640,7 @@ const fhir2ES = ({
             return callback(true);
           };
           readSince((err, since) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
-            // FHIR takes since as _since unchanged; without a valid one the whole index is rebuilt and pruned
+            // FHIR takes since as _since unchanged, so an invalid one must fall to the full rebuild
             const validSince = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");

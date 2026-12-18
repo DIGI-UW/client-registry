@@ -116,8 +116,7 @@ describe('log retention', () => {
 describe('fhir2ES lastSync', () => {
   const { fhir2ES } = require('../lib/tools/cacheFHIR');
   const axios = require('axios');
-  /** The sync times recorded on the index, from the PUTs to its mapping that carry `_meta`. */
-  const recordedSyncTimes = (put) => put.mock.calls.filter(([url, body]) => url.endsWith('/_mapping') && body._meta)
+    const recordedSyncTimes = (put) => put.mock.calls.filter(([url, body]) => url.endsWith('/_mapping') && body._meta)
     .map(([, body]) => body._meta.opencr.lastFHIR2ESSync);
   afterEach(() => jest.restoreAllMocks());
   const sync = (lastSync) => new Promise((resolve) => {

@@ -103,7 +103,7 @@ const modifyRelationship = () => {
   });
 };
 
-/** The FHIR resource that records that the default resources were loaded, so they are not loaded again. */
+// Changing this id makes every existing install load the default resources again
 const INSTALL_MARKER = { resourceType: 'Basic', id: 'opencr-installed', code: { text: 'OpenCR default resources loaded' } };
 
 // The FHIR server this process has seen the marker on, so mediator config events do not read it again
