@@ -534,7 +534,7 @@ const esAuth = () => ({
 });
 
 /**
- * Reads the time of the last full sync into `index` from the index's mapping metadata, calling back with
+ * Reads the time of the last sync into `index` from the index's mapping metadata, calling back with
  * it, or with undefined when none is recorded or it cannot be read.
  */
 const readSyncTime = (index, callback) => {
@@ -549,7 +549,7 @@ const readSyncTime = (index, callback) => {
 };
 
 /**
- * Records `time` as the last full sync into `index`, in the index's mapping metadata, so it is lost with
+ * Records `time` as the last sync into `index`, in the index's mapping metadata, so it is lost with
  * the index and the next sync then rebuilds it. A failed write is logged and the next sync reads from the
  * previous time again.
  */
@@ -563,7 +563,7 @@ const writeSyncTime = (index, time, callback) => {
 
 /**
  * Syncs FHIR to the Elasticsearch report index. Without `lastSync` the time is read from the index, where
- * each full sync records it.
+ * each successful sync without `patientsBundle` records it.
  */
 const fhir2ES = ({
   lastSync,
