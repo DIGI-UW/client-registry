@@ -175,9 +175,9 @@ describe('successful registration', () => {
     expect(loaded.config.get('mediator:api:urn')).toBe(MEDIATOR_CONFIG.urn);
   });
 
-  test('prerequisites run, then the ES sync starts from sync:lastFHIR2ESSync', () => {
+  test('prerequisites run, then the ES sync starts from the time recorded on the index', () => {
     expect(calls.init).toHaveLength(1);
-    expect(calls.fhir2ES).toEqual([{ lastSync: TEST_CONFIG.sync.lastFHIR2ESSync }]);
+    expect(calls.fhir2ES).toEqual([{}]);
   });
 
   test('serves plain HTTP with no client certificate check outside /ocrux', async () => {
@@ -204,7 +204,8 @@ describe('successful registration', () => {
   });
 });
 
-describe('registration failures', () => {
+// A non-zero code is what lets a restart policy such as systemd's on-failure start the service again
+describe('start failures', () => {
   let exitSpy;
   beforeEach(() => {
     exitSpy = jest.spyOn(process, 'exit').mockImplementation(() => {
@@ -232,6 +233,36 @@ describe('registration failures', () => {
     app.start(() => {});
     expect(exitSpy).toHaveBeenCalledWith(1);
     expect(medUtils.activateHeartbeat).not.toHaveBeenCalled();
+  });
+
+  test('a failed prerequisites init in standalone mode exits with 1', async () => {
+    const { app, prerequisites } = loadApp({ app__port: '0' });
+    prerequisites.init.mockImplementation(cb => expect(() => cb(true)).toThrow('process.exit'));
+    const server = await new Promise(resolve => app.start(resolve));
+    try {
+      await waitFor(() => exitSpy.mock.calls.length > 0);
+      expect(exitSpy).toHaveBeenCalledWith(1);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+
+  test('a failed prerequisites init in mediator mode exits with 1, at start and on a config event', async () => {
+    const { app, medUtils, prerequisites } = loadApp({ mediator__register: 'true' });
+    const heartbeat = new EventEmitter();
+    medUtils.registerMediator.mockImplementation((api, conf, cb) => cb(null));
+    medUtils.fetchConfig.mockImplementation((api, cb) => cb(null, { app: { port: 0 } }));
+    medUtils.activateHeartbeat.mockImplementation(() => heartbeat);
+    prerequisites.init.mockImplementation(cb => expect(() => cb(true)).toThrow('process.exit'));
+    const server = await new Promise(resolve => app.start(resolve));
+    try {
+      await waitFor(() => exitSpy.mock.calls.length === 1);
+      heartbeat.emit('config', { app: { port: 0 } });
+      await waitFor(() => exitSpy.mock.calls.length === 2);
+      expect(exitSpy.mock.calls).toEqual([[1], [1]]);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
   });
 });
 

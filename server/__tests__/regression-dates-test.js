@@ -4,7 +4,7 @@
  * `moment`. The clock is fixed by replacing `Date`, and expectations are built in local time, so these pass in any
  * time zone.
  */
-const mockSync = { historyQueries: [], searchQueries: [], configUpdates: [] };
+const mockSync = { historyQueries: [], searchQueries: [] };
 
 jest.mock('../lib/fhir', () => () => ({
   getResource({ resource, extraPath = [], query }, callback) {
@@ -20,13 +20,6 @@ jest.mock('../lib/fhir', () => () => ({
   },
 }));
 jest.mock('../lib/tools/structureDefinition', () => (sd, callback) => callback(null, { _type: 'Patient' }));
-jest.mock('../lib/mixins/generalMixin', () => ({
-  ...jest.requireActual('../lib/mixins/generalMixin'),
-  updateConfigFile: (keyPath, value, callback) => {
-    mockSync.configUpdates.push({ keyPath, value });
-    callback();
-  },
-}));
 
 const RealDate = Date;
 /** Makes `new Date()`, `Date.now()` and anything built on them report `ms`. */
@@ -122,10 +115,13 @@ describe('log retention', () => {
 
 describe('fhir2ES lastSync', () => {
   const { fhir2ES } = require('../lib/tools/cacheFHIR');
+  const axios = require('axios');
+  const recordedSyncTimes = (put) => put.mock.calls.filter(([url, body]) => url.endsWith('/_mapping') && body._meta)
+    .map(([, body]) => body._meta.opencr.lastFHIR2ESSync);
+  afterEach(() => jest.restoreAllMocks());
   const sync = (lastSync) => new Promise((resolve) => {
     mockSync.historyQueries = [];
     mockSync.searchQueries = [];
-    mockSync.configUpdates = [];
     fhir2ES({ lastSync }, (err) => resolve(err));
   });
 
@@ -156,18 +152,19 @@ describe('fhir2ES lastSync', () => {
 
   test('records the sync start as local time without an offset', async () => {
     fixClock(AFTERNOON);
+    const put = jest.spyOn(axios, 'put');
     const err = await sync('2020-12-14T09:43:20');
     expect(err).toBeUndefined();
-    expect(mockSync.configUpdates).toEqual([{ keyPath: ['sync', 'lastFHIR2ESSync'], value: '2021-03-04T21:05:07' }]);
+    expect(recordedSyncTimes(put)).toEqual(['2021-03-04T21:05:07']);
   });
 
   test('does not record a sync time when syncing a submitted bundle', async () => {
-    mockSync.configUpdates = [];
+    const put = jest.spyOn(axios, 'put');
     await new Promise((resolve) => fhir2ES({
       lastSync: '2020-12-14T09:43:20',
       patientsBundle: { entry: [{ resource: { resourceType: 'Patient', id: 'p1', link: [] } }] },
     }, resolve));
-    expect(mockSync.configUpdates).toEqual([]);
+    expect(recordedSyncTimes(put)).toEqual([]);
   });
 });
 

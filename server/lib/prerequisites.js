@@ -3,7 +3,6 @@ const URI = require('urijs');
 const async = require('async');
 const config = require('./config');
 const logger = require('./winston');
-const mixin = require('./mixins/generalMixin');
 const fs = require('fs');
 const Fhir = require('fhir').Fhir;
 
@@ -104,9 +103,70 @@ const modifyRelationship = () => {
   });
 };
 
+// Changing this id makes every existing install load the default resources again
+const INSTALL_MARKER = { resourceType: 'Basic', id: 'opencr-installed', code: { text: 'OpenCR default resources loaded' } };
+
+// The FHIR server this process has seen the marker on, so mediator config events do not read it again
+let installedOn;
+
+const installMarkerRequest = json => ({
+  url: URI(config.get('fhirServer:baseURL')).segment(INSTALL_MARKER.resourceType).segment(INSTALL_MARKER.id).toString(),
+  withCredentials: true,
+  auth: {
+    username: config.get('fhirServer:username'),
+    password: config.get('fhirServer:password')
+  },
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  json,
+});
+
+/**
+ * Resolves true when `app:installed` is set or the FHIR server has the install marker, and false when it
+ * answers with a FHIR OperationOutcome that the marker does not exist. Any other answer rejects, so a failed
+ * read never reloads the defaults.
+ */
+const isInstalled = () => new Promise((resolve, reject) => {
+  if (config.get('app:installed') || installedOn === config.get('fhirServer:baseURL')) {
+    return resolve(true);
+  }
+  request.get(installMarkerRequest(true), (err, res, body) => {
+    const status = res?.statusCode;
+    // A proxy's or a deploying webapp's 404 is not FHIR saying the marker is missing
+    if ((status === 404 || status === 410) && body?.resourceType === 'OperationOutcome') {
+      return resolve(false);
+    }
+    // A login page or SPA fallback answering 200 is not the marker
+    if (status >= 200 && status <= 299 && body?.resourceType === INSTALL_MARKER.resourceType) {
+      installedOn = config.get('fhirServer:baseURL');
+      return resolve(true);
+    }
+    return reject(err || new Error(`reading the install marker returned ${status}`));
+  });
+});
+
+const saveInstallMarker = (callback) => {
+  request.put(installMarkerRequest(INSTALL_MARKER), (err, res, body) => {
+    // A 409 is another instance creating the marker at the same moment
+    if (err || (res.statusCode !== 409 && (res.statusCode < 200 || res.statusCode > 299))) {
+      logger.error(`Could not record that the default resources were loaded: ${err ? err.message : JSON.stringify(body)}`);
+      return callback(true);
+    }
+    installedOn = config.get('fhirServer:baseURL');
+    return callback(false);
+  });
+};
+
 const loadResources = async (callback) => {
   await modifyRelationship();
-  const installed = config.get('app:installed');
+  let installed;
+  try {
+    installed = await isInstalled();
+  } catch (err) {
+    logger.error(`Could not read Basic/${INSTALL_MARKER.id} from FHIR, so the default resources were not loaded: ${err.message}`);
+    return callback(true);
+  }
   if (installed) {
     return callback(false);
   }
@@ -190,7 +250,11 @@ const loadResources = async (callback) => {
       });
     }, () => {
       logger.info('Done loading required resources');
-      return callback(processingError);
+      // Without the marker the next start loads every resource again, including the one that failed
+      if (processingError) {
+        return callback(true);
+      }
+      saveInstallMarker(callback);
     });
   }).catch((err) => {
     throw err;
@@ -361,10 +425,8 @@ const init = (callback) => {
       });
     }
   }, () => {
-    mixin.updateConfigFile(['app', 'installed'], true, () => {
-      logger.info('Done loading Default data');
-      return callback(errFound);
-    });
+    logger.info('Done loading Default data');
+    return callback(errFound);
   });
 };
 module.exports = {

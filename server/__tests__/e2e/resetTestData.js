@@ -25,10 +25,7 @@ axios(options).then((resp) => {
     logger.error(JSON.stringify(resp, 0, 2));
     process.exitCode = 1;
   } else {
-    const runsLastSync = config.get("sync:lastFHIR2ESSync");
-    cacheFHIR.fhir2ES({
-      lastSync: runsLastSync
-    }, (err) => {
+    cacheFHIR.fhir2ES({}, (err) => {
       if(err) {
         logger.error(err);
         process.exitCode = 1;

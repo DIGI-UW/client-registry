@@ -411,6 +411,8 @@ describe('POST /ocrux/updateConfig', () => {
   const configFile = path.join(__dirname, '..', 'config', `config_${NODE_ENV}.json`);
   const original = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'config_test.json'), 'utf8'));
   fs.writeFileSync(configFile, JSON.stringify(original, null, 2));
+  // The same require-cached object the route updates and mediator mode reloads from
+  const appConfigFile = require(configFile);
   afterAll(() => fs.unlinkSync(configFile));
   useFreshApp(NODE_ENV);
 
@@ -437,5 +439,35 @@ describe('POST /ocrux/updateConfig', () => {
     expect(written.app).toEqual({ ...original.app, installed: true });
     expect(written.auth).toEqual({ ...original.auth, tokenDuration: 60 });
     expect(fs.readFileSync(configFile, 'utf8')).toBe(JSON.stringify(written, null, 2));
+    expect(appConfigFile.auth.tokenDuration).toBe(60);
+  });
+
+  test('a key whose section is not in the config file answers 500 and changes nothing', async () => {
+    const before = fs.readFileSync(configFile, 'utf8');
+    const running = appConfig.get('auth:tokenDuration');
+    const res = await post([{ 'auth:tokenDuration': 9 }, { 'nosuch:key': 1 }]);
+    expect(res.status).toBe(500);
+    expect(appConfig.get('auth:tokenDuration')).toBe(running);
+    expect(fs.readFileSync(configFile, 'utf8')).toBe(before);
+  });
+
+  test('a config file that cannot be written answers 500 and changes nothing, now or on a later save', async () => {
+    const before = fs.readFileSync(configFile, 'utf8');
+    const running = appConfig.get('auth:tokenDuration');
+    fs.chmodSync(configFile, 0o444);
+    let res;
+    try {
+      res = await post([{ 'auth:tokenDuration': 7 }]);
+    } finally {
+      fs.chmodSync(configFile, 0o644);
+    }
+    expect(res.status).toBe(500);
+    expect(appConfig.get('auth:tokenDuration')).toBe(running);
+    expect(fs.readFileSync(configFile, 'utf8')).toBe(before);
+    expect(appConfigFile.auth.tokenDuration).toBe(JSON.parse(before).auth.tokenDuration);
+
+    expect((await post([{ 'app:port': 4321 }])).status).toBe(200);
+    const written = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    expect(written).toEqual({ ...JSON.parse(before), app: { ...JSON.parse(before).app, port: 4321 } });
   });
 });

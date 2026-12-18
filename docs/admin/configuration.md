@@ -102,9 +102,6 @@ Contents of `server/config/config_development_template.json`
       "uri": "http://ihris.org/CR/brokenMatch"
     }
   },
-  "sync": {
-    "lastFHIR2ESSync": "1970-01-01T00:00:06"
-  },
   "__comments": {
     "matching.tool": "this tells if the app should use mediator algorithms or elasticsearch algorithms for matching, two options mediator and elasticsearch"
   }
@@ -115,7 +112,9 @@ Contents of `server/config/config_development_template.json`
 
 `app.port` is the port the application will run on.
 
-`app.installed` can be left to True. This tells the Client Registry Service to load structure definitions into HAPI FHIR Server, otherwise it will not.
+`app.installed` set to `true` stops the Client Registry Service from loading its structure definitions, search parameters, report relationships and default data into HAPI FHIR Server at startup. Left `false`, it loads them once and then records that in HAPI as the resource `Basic/opencr-installed`; when any of them fails to load, the service stops without recording it, so the next start loads them all again. Deleting that resource loads them again on the next start, which also resets the default admin user's password. Do this after upgrading to a release that ships new resources, since resources already loaded are not reloaded. After adding fields to the decision rules, delete both that resource and the Elasticsearch index (`patients` by default) before restarting: the first reloads the report relationship with the new fields, and the second makes the next start rebuild the index from HAPI. Deleting only the resource leaves the patients indexed before the change without the new fields, so rules that use them do not match those patients. With `false`, each start reads that resource, and the service stops if HAPI cannot be reached, answers with an error, answers 404 without a FHIR OperationOutcome (for example with a wrong `fhirServer.baseURL`), or answers with success but with something other than that resource (for example a login page in front of HAPI); set `true` to start without loading or checking.
+
+The Client Registry Service does not write to its configuration file on its own, so the file can be mounted read-only. Mount the file rather than its folder: in mediator mode the service writes `tmpConfig.json` into the same folder. The time of the last sync from HAPI to Elasticsearch is kept on the Elasticsearch index, and deleting the index makes the next start rebuild it from HAPI. With Elasticsearch security on, the service needs the `view_index_metadata` privilege on the index to read that time and the `manage` privilege to record it. Without the first it never syncs from HAPI, so only patients submitted through the Client Registry Service are indexed and changes made in HAPI directly are not. Without the second it cannot record the time, so each start syncs again from the last time recorded, or rebuilds the whole index when none was. A `sync.lastFHIR2ESSync` left in an older configuration file is ignored, so the first start after upgrading rebuilds the index once. Only the `POST /ocrux/updateConfig` request writes the file, and it fails with no change when the file is read-only.
 
 ### Matching Options
 

@@ -3,7 +3,6 @@ const async = require('async');
 const URI = require('urijs');
 const { format, isValid, parseISO } = require('date-fns');
 const fhirpath = require('fhirpath');
-const generalMixin = require('../mixins/generalMixin');
 const fhirWrapper = require('../fhir')();
 const structureDefinition = require('./structureDefinition');
 const config = require('../config');
@@ -529,14 +528,47 @@ const pruneESIndex = (index, resource, seenIds, callback) => {
   });
 };
 
+const esAuth = () => ({
+  username: config.get('elastic:username'),
+  password: config.get('elastic:password'),
+});
+
+/**
+ * Reads the time of the last sync into `index` from the index's mapping metadata, calling back with an
+ * error when the mapping cannot be read, else with the time, or undefined when none is recorded, and the
+ * index's whole `_meta`.
+ */
+const readSyncTime = (index, callback) => {
+  const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
+  axios.get(url, { auth: esAuth() }).then(response => {
+    const mapping = Object.values(response.data || {})[0];
+    const meta = mapping?.mappings?._meta;
+    return callback(null, meta?.opencr?.lastFHIR2ESSync, meta);
+  }).catch(err => callback(err));
+};
+
+/**
+ * Records `time` as the last sync into `index`, in the index's mapping metadata, so it is lost with
+ * the index and the next sync then rebuilds it. A failed write is logged and the next sync reads from the
+ * previous time again.
+ */
+const writeSyncTime = (index, time, meta, callback) => {
+  const url = URI(config.get('elastic:server')).segment(index).segment('_mapping').toString();
+  // Elasticsearch replaces the whole _meta, so dropping `meta` erases keys others keep on the index
+  axios.put(url, { _meta: { ...meta, opencr: { lastFHIR2ESSync: time } } }, { auth: esAuth() }).then(() => callback()).catch(err => {
+    logger.warn(`Could not record the sync time on index ${index}, so the next sync reads these changes again: ${err.message}`);
+    return callback();
+  });
+};
+
+/**
+ * Syncs FHIR to the Elasticsearch report index. Without `lastSync` or `patientsBundle` the time is read
+ * from the index, where each successful sync without `patientsBundle` records it.
+ */
 const fhir2ES = ({
   lastSync,
   patientsBundle
 }, callback) => {
-  // lastSync must be an ISO 8601 date (optionally with time and offset) in extended format, since it is
-  // sent to FHIR as _since unchanged. Without a valid one the whole index is rebuilt: every resource is
-  // read by search and documents for resources that no longer exist are removed.
-  const validLastSync = typeof lastSync === 'string' && /^\d{4}-\d{2}-\d{2}/.test(lastSync) && isValid(parseISO(lastSync));
   const hasPatientsBundle = Boolean(patientsBundle && Array.isArray(patientsBundle.entry) && patientsBundle.entry.length > 0);
   let newLastSyncTime;
   // A failed read leaves the sync time alone, so the next run reads the same changes again
@@ -604,7 +636,15 @@ const fhir2ES = ({
             );
             return callback(true);
           }
-          getImmediateLinks(orderedResources, links, () => {
+          const readSince = hasPatientsBundle || lastSync !== undefined ? next => next(null, lastSync) : next => readSyncTime(reportDetails.name, next);
+          // A failed read is not a missing sync time, so it must not start a full rebuild
+          const stopSync = err => {
+            logger.error(`Not syncing to Elasticsearch, as the last sync time of index ${reportDetails.name} could not be read: ${err.message}`);
+            return callback(true);
+          };
+          readSince((err, since, indexMeta) => err ? stopSync(err) : getImmediateLinks(orderedResources, links, () => {
+            // FHIR takes since as _since unchanged, so an invalid one must fall to the full rebuild
+            const validSince = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}/.test(since) && isValid(parseISO(since));
             async.eachSeries(orderedResources, (orderedResource, nxtResource) => {
               newLastSyncTime = format(new Date(), "yyyy-MM-dd'T'HH:mm:ss");
               let resourceData = [];
@@ -612,7 +652,7 @@ const fhir2ES = ({
                 if (hasPatientsBundle) {
                   resourceData = resourceData.concat(patientsBundle.entry);
                   resolve();
-                } else if (!validLastSync) {
+                } else if (!validSince) {
                   // A search returns current versions only, and never deleted resources.
                   fhirWrapper.getResource({
                     resource: orderedResource.resource,
@@ -625,7 +665,7 @@ const fhir2ES = ({
                     resolve();
                   });
                 } else {
-                  getHistorySince(orderedResource.resource, lastSync, (err, entries) => {
+                  getHistorySince(orderedResource.resource, since, (err, entries) => {
                     if (err) {
                       return reject(err);
                     }
@@ -776,7 +816,7 @@ const fhir2ES = ({
                 }, () => {
                   logger.info('Done Writting resource data for resource ' + orderedResource.name + ' into elastic search');
                   // Only a full read of the report's own resource can tell which of its documents are stale.
-                  if (validLastSync || hasPatientsBundle || orderedResource !== reportDetails) {
+                  if (validSince || hasPatientsBundle || orderedResource !== reportDetails) {
                     return nxtResource();
                   }
                   const seenIds = new Set(resourceData.filter(entry => entry.resource).map(entry => entry.resource.id));
@@ -798,12 +838,10 @@ const fhir2ES = ({
               } else if (readFailed) {
                 return callback(true);
               } else {
-                generalMixin.updateConfigFile(['sync', 'lastFHIR2ESSync'], newLastSyncTime, () => {
-                  return callback();
-                });
+                writeSyncTime(reportDetails.name, newLastSyncTime, indexMeta, () => callback());
               }
             });
-          });
+          }));
         });
       });
     });
