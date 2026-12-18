@@ -265,7 +265,7 @@ describe('without a valid lastSync', () => {
     if (req.path === '/fhir/Patient' && req.url.includes('page=2')) return { body: searchBundle(['p2']) };
     if (req.path === '/fhir/Patient') return { body: searchBundle(['p1'], `${srv.base}/fhir/Patient?page=2`) };
     if (req.path === '/es/patients/_search') return { body: esIds(['p1', 'p2', 'gone', 'recent']) };
-      if (req.method === 'GET' && req.path === '/es/patients/_mapping') return { body: { patients: { mappings: { properties: {} } } } };
+    if (req.method === 'GET' && req.path === '/es/patients/_mapping') return { body: { patients: { mappings: { properties: {} } } } };
     if (req.path === '/es/_search/scroll' && req.method === 'POST') return { body: esIds([]) };
     if (req.path.startsWith('/fhir/Patient/')) {
       const id = req.path.split('/').pop();

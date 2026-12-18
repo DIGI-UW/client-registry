@@ -137,7 +137,8 @@ const isInstalled = () => new Promise((resolve, reject) => {
     if ((status === 404 || status === 410) && body?.resourceType === 'OperationOutcome') {
       return resolve(false);
     }
-    if (status >= 200 && status <= 299) {
+    // A login page or SPA fallback answering 200 is not the marker
+    if (status >= 200 && status <= 299 && body?.resourceType === INSTALL_MARKER.resourceType) {
       installedOn = config.get('fhirServer:baseURL');
       return resolve(true);
     }

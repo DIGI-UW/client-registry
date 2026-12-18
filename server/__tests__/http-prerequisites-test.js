@@ -227,6 +227,13 @@ test('a 404 that is not a FHIR OperationOutcome, as from a wrong base path, load
   expect(markerRequests()).toEqual(['GET']);
 });
 
+test('a 200 that is not the marker, as from a login page or an app fallback, loads nothing and reports an error', async () => {
+  srv.reply = req => (req.path === MARKER ? { body: '<html>Sign in</html>' } : defaultReply(req));
+  expect(await init()).toBe(true);
+  expect(resourceUploads()).toEqual([]);
+  expect(markerRequests()).toEqual(['GET']);
+});
+
 test('a 3xx resource upload counts as success', async () => {
   srv.reply = req => (isResourceUpload(req) ? { status: 304, body: '' } : defaultReply(req));
   expect(await init()).toBe(false);
