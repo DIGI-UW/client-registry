@@ -52,7 +52,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.5.0
       # Release builds are labelled with the newest plugin release tag; the release workflow refuses to release when
       # the plugin has changed since that tag, so the code is that release's.
       - name: Find the plugin release version
